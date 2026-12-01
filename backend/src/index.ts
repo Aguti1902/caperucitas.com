@@ -82,6 +82,7 @@ import blockRoutes from './routes/block.routes';
 import subscriptionRoutes from './routes/subscription.routes';
 import roamRoutes from './routes/roam.routes';
 import adminRoutes from './routes/admin.routes';
+import contentProfileRoutes from './routes/contentProfile.routes';
 import privatePhotoRoutes from './routes/privatePhoto.routes';
 import reportRoutes from './routes/report.routes';
 import paymentRoutes from './routes/payment.routes';
@@ -282,6 +283,7 @@ app.get('/api/telegram/link', async (req, res, next) => {
     next(err);
   }
 });
+app.use('/api/content-profiles', contentProfileRoutes);
 app.use('/api/private-photos', privatePhotoRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/payments', paymentRoutes);
@@ -575,6 +577,14 @@ async function bootstrap() {
     console.log('✅ Telegram schema listo');
   } catch (err: any) {
     console.warn('⚠️ Telegram schema al arrancar:', err?.message);
+  }
+
+  try {
+    const { ensureContentProfileSchema } = await import('./utils/content-profile-migrate.utils');
+    await ensureContentProfileSchema();
+    console.log('✅ Contenido X schema listo');
+  } catch (err: any) {
+    console.warn('⚠️ Contenido X schema al arrancar:', err?.message);
   }
 
   try {

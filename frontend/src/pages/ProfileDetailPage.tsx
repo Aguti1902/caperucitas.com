@@ -12,6 +12,9 @@ import { formatLastSeen } from '@/utils/timeUtils'
 import ProtectedImage from '@/components/common/ProtectedImage'
 import { SPANISH_CITIES } from '@/data/spanishCities'
 import { getWhatsAppLink } from '@/utils/phoneUtils'
+import SeoHead from '@/components/common/SeoHead'
+import ContentXCta from '@/components/common/ContentXCta'
+import { shouldShowMessageButton } from '@/utils/contactUtils'
 
 /** Devuelve solo el nombre de ciudad limpio (sin calle, número, etc.) */
 function extractCityName(city: string): string {
@@ -179,12 +182,27 @@ export default function ProfileDetailPage() {
     `Hola, he visto tu perfil en Caperucitas.com y quiero quedar contigo, ¿estás disponible?\n${profileUrl}`
   const whatsappHref = getWhatsAppLink(profile.whatsapp, waMessage)
 
+  const seoCity = profile.city ? extractCityName(profile.city) : ''
+  const seoKind = profile.profileType === 'sexo_gratis' ? 'Sexo gratis' : 'Escort'
+  const seoTitle = `${profile.title || 'Perfil'}${profile.age ? `, ${profile.age}` : ''} · ${seoKind}${seoCity ? ` en ${seoCity}` : ''} | Caperucitas.com`
+  const seoAbout = String(profile.aboutMe || '').replace(/\s+/g, ' ').trim()
+  const seoDescription = (
+    seoAbout
+      ? `${seoAbout.slice(0, 120)}${seoAbout.length > 120 ? '…' : ''} ${seoKind}${seoCity ? ` en ${seoCity}` : ''} con fotos y contacto directo en Caperucitas.com.`
+      : `${profile.title || 'Perfil'}${profile.age ? `, ${profile.age} años` : ''}: ${seoKind.toLowerCase()}${seoCity ? ` en ${seoCity}` : ''}. Mira sus fotos y contacta directamente en Caperucitas.com.`
+  ).slice(0, 300)
+
   return (
     <div
       className="min-h-screen bg-gray-950 pb-32"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
+      <SeoHead
+        title={seoTitle}
+        description={seoDescription}
+        canonical={`https://www.caperucitas.com/profile/${profile.id}`}
+      />
       <div className="max-w-2xl mx-auto">
       {/* Botón volver y navegación */}
       <div className="sticky top-0 z-30 bg-gray-950/90 backdrop-blur-sm flex items-center justify-between px-3 py-2 border-b border-gray-800"
@@ -379,6 +397,8 @@ export default function ProfileDetailPage() {
           )}
         </div>
 
+        <ContentXCta className="mb-4" />
+
         {/* Botones de contacto */}
         {(profile.phone || profile.whatsapp || profile.acceptMessages) && (
           <div className="flex gap-3 flex-wrap">
@@ -402,7 +422,7 @@ export default function ProfileDetailPage() {
                 WhatsApp
               </a>
             )}
-            {profile.acceptMessages && (
+            {shouldShowMessageButton(profile) && (
               <button
                 type="button"
                 onClick={() => setShowGuestMessageModal(true)}
@@ -594,7 +614,7 @@ export default function ProfileDetailPage() {
               WhatsApp
             </a>
           )}
-          {profile.acceptMessages && (
+          {shouldShowMessageButton(profile) && (
             <button
               type="button"
               onClick={() => setShowGuestMessageModal(true)}

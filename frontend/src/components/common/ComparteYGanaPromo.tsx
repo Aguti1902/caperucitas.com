@@ -123,34 +123,34 @@ export default function ComparteYGanaPromo({ open, onClose, onPromoClaimed }: Pr
       />
 
       {phase === 'intro' && (
-        <div className="relative w-full max-w-md bg-gray-950 border border-red-700/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+        <div className="relative w-full max-w-md bg-white border border-red-300 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-3 right-3 text-gray-400 hover:text-white z-10"
+            className="absolute top-3 right-3 text-gray-500 hover:text-gray-900 z-10"
             aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
           </button>
 
           <div className="px-4 pt-6 pb-3 text-center space-y-2 overflow-y-auto flex-1">
-            <p className="text-red-500 font-black text-2xl tracking-wide">¡STOP!</p>
-            <p className="text-white font-bold text-base leading-snug">
+            <p className="text-red-600 font-black text-2xl tracking-wide">¡STOP!</p>
+            <p className="text-gray-900 font-bold text-base leading-snug">
               ¡NO PAGUES POR TU INSCRIPCIÓN!
             </p>
-            <div className="mx-auto w-16 h-16 rounded-full border-4 border-red-600 flex items-center justify-center bg-red-950/40">
-              <span className="text-red-400 font-black text-sm">STOP</span>
+            <div className="mx-auto w-16 h-16 rounded-full border-4 border-red-600 flex items-center justify-center bg-red-50">
+              <span className="text-red-600 font-black text-sm">STOP</span>
             </div>
-            <p className="text-white font-bold text-sm pt-0.5">
+            <p className="text-gray-900 font-bold text-sm pt-0.5">
               ¿Quieres ampliar tu inscripción GRATIS hasta el{' '}
-              <strong className="text-yellow-300">1 de julio de 2027</strong>?
+              <strong className="text-red-600 bg-yellow-200 px-1 rounded">1 de julio de 2027</strong>?
             </p>
-            <p className="text-gray-400 text-xs text-left">
+            <p className="text-gray-700 text-xs text-left">
               Comparte Caperucitas.com con 10–20 contactos por WhatsApp y participa en la promoción.
             </p>
           </div>
 
-          <div className="px-4 pb-4 pt-2 space-y-2 flex-shrink-0 border-t border-gray-800 bg-gray-950">
+          <div className="px-4 pb-4 pt-2 space-y-2 flex-shrink-0 border-t border-gray-200 bg-white">
             <button
               type="button"
               onClick={() => setPhase('options')}

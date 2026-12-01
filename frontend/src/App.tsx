@@ -24,6 +24,9 @@ const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
 const EmailSentPage = lazy(() => import('./pages/EmailSentPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const ContentXPage = lazy(() => import('./pages/ContentXPage'))
+const ContentXDetailPage = lazy(() => import('./pages/ContentXDetailPage'))
+const ContentXEditPage = lazy(() => import('./pages/ContentXEditPage'))
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'))
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'))
@@ -108,6 +111,8 @@ function App() {
           <Route path="/sexo-gratis/:categorySlug/en/:citySlug" element={<IndexPage />} />
           <Route path="/sexo-gratis/:citySlug" element={<IndexPage />} />
           <Route path="/ciudades" element={<CitiesDirectoryPage />} />
+          <Route path="/contenido-x" element={<ContentXPage />} />
+          <Route path="/contenido-x/:id" element={<ContentXDetailPage />} />
           <Route path="/blog" element={<BlogIndexPage />} />
           <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/profile/:id" element={<PublicProfileDetailPage />} />
@@ -174,6 +179,7 @@ function App() {
             <Route path="plus" element={<PlusPage />} />
             <Route path="info" element={<InfoPage />} />
             <Route path="edit-profile" element={<EditProfilePage />} />
+            <Route path="contenido-x" element={<ContentXEditPage />} />
             <Route path="inbox" element={<InboxPage />} />
             <Route path="chat/:profileId" element={<ChatPage />} />
           </Route>

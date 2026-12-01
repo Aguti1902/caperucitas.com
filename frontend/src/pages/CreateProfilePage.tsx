@@ -200,6 +200,10 @@ export default function CreateProfilePage() {
           <p className="text-gray-400 mt-1 text-sm">
             Cuéntanos sobre ti para aparecer en los resultados
           </p>
+          <p className="mt-2 text-yellow-300 font-black text-xl sm:text-2xl leading-tight">
+            *Gratis hasta el 1 de Julio del 2027
+          </p>
+          <p className="text-yellow-200/80 text-[11px] text-right">*Bajo promoción</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">

@@ -6,6 +6,7 @@ import Input from '@/components/common/Input'
 import Button from '@/components/common/Button'
 import { Mail } from 'lucide-react'
 import BackNavBar from '@/components/common/BackNavBar'
+import StaticPageSeo from '@/components/common/StaticPageSeo'
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate()
@@ -75,6 +76,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen bg-gray-950 flex flex-col">
+      <StaticPageSeo path="/forgot-password" />
       <BackNavBar backTo="/login" />
       <div className="flex-1 flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full space-y-4 animate-fade-in">

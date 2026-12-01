@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { useNavigate, useParams, useLocation } from 'react-router-dom'
+import { useNavigate, useParams, useLocation, Link } from 'react-router-dom'
 import Logo from '@/components/common/Logo'
 import LoadingSpinner from '@/components/common/LoadingSpinner'
 import SeoHead from '@/components/common/SeoHead'
@@ -29,6 +29,7 @@ import {
 import { resolveCityFromCoords } from '@/utils/geoCityRedirect'
 import SexoGratisInfoModal from '@/components/common/SexoGratisInfoModal'
 import { getWhatsAppLink } from '@/utils/phoneUtils'
+import { shouldShowMessageButton } from '@/utils/contactUtils'
 
 const GENDER_LABELS: Record<string, { label: string; color: string }> = {
   chica: { label: 'Chica', color: 'bg-pink-600' },
@@ -1174,6 +1175,13 @@ export default function IndexPage() {
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showActivityMenu ? 'rotate-180' : ''}`} />
               </button>
 
+              <Link
+                to="/contenido-x"
+                className="inline-flex items-center px-3 py-2 rounded-xl text-xs font-black bg-white text-gray-900 hover:bg-gray-100 transition-all"
+              >
+                VENTA DE CONTENIDOS X
+              </Link>
+
               {ACTIVITY_OPTIONS.filter((o) => o.id !== activityFilter).slice(0, 3).map((opt) => (
                 <button
                   key={opt.id}
@@ -1915,7 +1923,7 @@ function ProfileCardExtensa({ profile, onClick }: { profile: any; onClick: () =>
                 WhatsApp
               </a>
             )}
-            {profile.acceptMessages && (
+            {shouldShowMessageButton(profile) && (
               <button
                 type="button"
                 onClick={() => {
@@ -2040,7 +2048,7 @@ function ProfileCard({ profile, onClick, compact = false }: { profile: any; onCl
               <span className="hidden sm:inline">WhatsApp</span>
             </a>
           )}
-          {profile.acceptMessages && (
+          {shouldShowMessageButton(profile) && (
             <button
               type="button"
               onClick={(e) => {

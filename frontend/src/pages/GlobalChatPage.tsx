@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { api } from '@/services/api'
 import { formatLastSeen } from '@/utils/timeUtils'
+import StaticPageSeo from '@/components/common/StaticPageSeo'
 
 interface Reaction {
   emoji: string
@@ -412,6 +413,7 @@ export default function GlobalChatPage() {
 
   return (
     <div className="h-[100dvh] bg-gray-950 flex flex-col overflow-hidden">
+      <StaticPageSeo path="/chat-global" />
       {/* Cabecera mínima fija */}
       <div className="flex-shrink-0 px-3 py-2 border-b border-gray-800 bg-gray-900 flex items-center gap-2">
         {dmPeer ? (

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Info } from 'lucide-react'
+import { useAuthStore } from '@/store/authStore'
 import SeoHead from '@/components/common/SeoHead'
 import SexoGratisInfoModal, { SEXO_GRATIS_INFO } from '@/components/common/SexoGratisInfoModal'
 import VisitorRecommendPromo from '@/components/common/VisitorRecommendPromo'
@@ -9,6 +10,14 @@ import { SITE_URL } from '@/utils/citySeo'
 export default function LandingPage() {
   const navigate = useNavigate()
   const [showSexoGratisInfo, setShowSexoGratisInfo] = useState(false)
+  const isAuthenticated = useAuthStore((st) => st.isAuthenticated)
+
+  const infoButtons = [
+    { label: 'Escorts', to: '/info-escorts', className: 'bg-red-600 hover:bg-red-500 text-white' },
+    { label: 'Sexo gratis', to: '/info-sexo-gratis', className: 'bg-blue-600 hover:bg-blue-500 text-white' },
+    { label: 'Visitantes', to: '/como-funciona-caperucitas-y-sus-ventajas', className: 'bg-green-600 hover:bg-green-500 text-white' },
+    { label: 'Chat', to: '/info-chat', className: 'bg-white hover:bg-gray-100 text-blue-700' },
+  ]
 
   const handleEscorts = () => {
     localStorage.setItem('cap_profileSection', 'escort')
@@ -37,6 +46,45 @@ export default function LandingPage() {
         canonical={SITE_URL}
         keywords="putas, escorts, prostitutas, lumis, travestis, masajistas, sexo gratis, encuentros casuales"
       />
+      {/* Cabecera fija: información siempre a mano al bajar por la página */}
+      <header className="fixed top-0 inset-x-0 z-40 bg-black/95 backdrop-blur border-b border-red-900/50">
+        <div className="max-w-2xl mx-auto px-3 py-2 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <img src="/favicon-32.png" alt="Caperucitas.com" className="w-8 h-8 rounded" />
+            <div className="flex items-center gap-2">
+              {!isAuthenticated && (
+                <button
+                  onClick={() => navigate('/register')}
+                  className="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-white text-xs font-black uppercase tracking-wide"
+                >
+                  Registrarse
+                </button>
+              )}
+              <button
+                onClick={() => navigate(isAuthenticated ? '/app/edit-profile' : '/login')}
+                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black"
+              >
+                Mi cuenta
+              </button>
+            </div>
+          </div>
+          <nav className="grid grid-cols-4 gap-1.5" aria-label="Información">
+            {infoButtons.map((b) => (
+              <Link
+                key={b.to}
+                to={b.to}
+                className={`flex items-center justify-center gap-1 rounded-md py-2 px-0.5 text-[10px] sm:text-xs font-black uppercase leading-none tracking-tight whitespace-nowrap text-center transition-colors ${b.className}`}
+              >
+                <Info className="hidden sm:block w-3.5 h-3.5 flex-shrink-0" />
+                <span>{b.label}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </header>
+      {/* Hueco del mismo alto que la cabecera fija */}
+      <div aria-hidden="true" className="h-[92px] flex-shrink-0" />
+
       <main className="flex-1 max-w-2xl mx-auto w-full px-0 flex flex-col">
 
         <img
