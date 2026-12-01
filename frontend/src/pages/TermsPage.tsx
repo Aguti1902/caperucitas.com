@@ -1,8 +1,10 @@
 import BackNavBar from '@/components/common/BackNavBar'
+import StaticPageSeo from '@/components/common/StaticPageSeo'
 
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-gray-950">
+      <StaticPageSeo path="/terminos" />
       <BackNavBar title="Términos y Condiciones" backTo="/info" />
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
 

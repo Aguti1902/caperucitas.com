@@ -6,6 +6,8 @@ interface SeoHeadProps {
   canonical?: string
   keywords?: string
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
+  /** true = pedir a Google que no indexe esta página (login, recuperar contraseña…) */
+  noindex?: boolean
 }
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
@@ -28,7 +30,7 @@ function upsertLink(rel: string, href: string) {
   el.href = href
 }
 
-export default function SeoHead({ title, description, canonical, keywords, jsonLd }: SeoHeadProps) {
+export default function SeoHead({ title, description, canonical, keywords, jsonLd, noindex }: SeoHeadProps) {
   useEffect(() => {
     document.title = title
     upsertMeta('name', 'description', description)
@@ -39,10 +41,13 @@ export default function SeoHead({ title, description, canonical, keywords, jsonL
     upsertMeta('name', 'twitter:title', title)
     upsertMeta('name', 'twitter:description', description)
 
-    if (canonical) {
-      upsertLink('canonical', canonical)
-      upsertMeta('property', 'og:url', canonical)
-    }
+    // Si la página no indica canonical, usamos su propia URL (sin parámetros) para no
+    // arrastrar el canonical de la página anterior al navegar dentro de la web.
+    const finalCanonical = canonical || `https://www.caperucitas.com${window.location.pathname.replace(/\/+$/, '') || '/'}`
+    upsertLink('canonical', finalCanonical)
+    upsertMeta('property', 'og:url', finalCanonical)
+
+    upsertMeta('name', 'robots', noindex ? 'noindex, follow' : 'index, follow')
 
     const scriptId = 'seo-json-ld'
     const existing = document.getElementById(scriptId)
@@ -59,7 +64,7 @@ export default function SeoHead({ title, description, canonical, keywords, jsonL
     return () => {
       document.getElementById(scriptId)?.remove()
     }
-  }, [title, description, canonical, keywords, jsonLd])
+  }, [title, description, canonical, keywords, jsonLd, noindex])
 
   return null
 }

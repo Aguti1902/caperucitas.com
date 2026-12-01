@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import Logo from '@/components/common/Logo'
 import { Zap, MapPin, Clock, Star, ArrowLeft } from 'lucide-react'
+import StaticPageSeo from '@/components/common/StaticPageSeo'
 
 export default function PublicRoamPage() {
   const navigate = useNavigate()
@@ -19,6 +20,7 @@ export default function PublicRoamPage() {
 
   return (
     <div className="min-h-screen bg-gray-950">
+      <StaticPageSeo path="/roam" />
       {/* Header */}
       <header className="sticky top-0 z-50 bg-gray-900 border-b border-gray-800">
         <div className="max-w-4xl mx-auto px-4 flex items-center justify-between h-14">

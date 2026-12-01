@@ -60,6 +60,23 @@ for (const path of paths) {
   written++
 }
 
+// Páginas fijas (info, normas, legales…): mismo título/descripción que usa la web
+const seoPages = JSON.parse(readFileSync(join(root, 'src/data/seoPages.json'), 'utf8'))
+for (const [pagePath, meta] of Object.entries(seoPages)) {
+  let html = injectSeoIntoHtml(indexHtml, {
+    title: meta.title,
+    description: meta.description,
+    canonical: `https://www.caperucitas.com${pagePath}`,
+  })
+  if (meta.noindex) {
+    html = html.replace('</head>', '    <meta name="robots" content="noindex, follow" />\n  </head>')
+  }
+  const dir = join(dist, ...pagePath.split('/').filter(Boolean))
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'index.html'), html)
+  written++
+}
+
 // Blog index stub with meta
 const blogMeta = {
   title: 'Blog | Guías de escorts y sexo gratis | Caperucitas.com',

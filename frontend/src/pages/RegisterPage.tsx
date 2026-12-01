@@ -7,6 +7,7 @@ import Button from '@/components/common/Button'
 import { Eye, EyeOff, CheckCircle } from 'lucide-react'
 // import ReCAPTCHA from 'react-google-recaptcha' // TODO: reactivar captcha más adelante
 import BackNavBar from '@/components/common/BackNavBar'
+import StaticPageSeo from '@/components/common/StaticPageSeo'
 import ComparteYGanaPromo, {
   hasClaimedComparteYGana,
   PROMO_UNTIL_LABEL,
@@ -100,6 +101,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-gray-950 flex flex-col">
+      <StaticPageSeo path="/register" />
       <BackNavBar backTo="/" />
       <div className="flex-1 flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full space-y-5 animate-fade-in">

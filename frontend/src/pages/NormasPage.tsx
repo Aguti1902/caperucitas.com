@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
 import BackNavBar from '@/components/common/BackNavBar'
+import StaticPageSeo from '@/components/common/StaticPageSeo'
 
 export default function NormasPage() {
   return (
     <div className="min-h-screen bg-gray-950">
+      <StaticPageSeo path="/normas" />
       <BackNavBar title="Normas de la Comunidad" backTo="/info" />
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
 

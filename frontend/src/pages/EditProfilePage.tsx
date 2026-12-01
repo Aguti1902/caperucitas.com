@@ -326,6 +326,23 @@ export default function EditProfilePage() {
         </div>
       )}
 
+      {/* Segundo perfil: Venta de contenido X */}
+      <div className="rounded-xl p-4 mb-4 border border-white/30 bg-gray-900 flex items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold text-white text-sm">🎬 Perfil de venta de contenido X</p>
+          <p className="text-gray-400 text-xs mt-0.5">
+            Vídeos, fotos, videollamadas, OnlyFans… Comparte tu PREMIUM con este perfil.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/app/contenido-x')}
+          className="flex-shrink-0 px-4 py-2 rounded-lg font-bold text-sm bg-white hover:bg-gray-100 text-gray-900"
+        >
+          Gestionar
+        </button>
+      </div>
+
       {/* Toggle privacidad distancia */}
       <div className="rounded-xl p-4 mb-6 border border-gray-700 bg-gray-900 flex items-center justify-between">
         <div>

@@ -458,3 +458,28 @@ model WhatsAppSettings {
   @@map("whatsapp_settings")
 }
 
+
+// --- Venta de contenido X: segundo perfil (opcional) de cada usuario ---
+// Comparte el PREMIUM del perfil principal (no se paga dos veces).
+model ContentProfile {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  profileId String   @unique // perfil principal (escort o sexo gratis)
+  alias     String
+  age       Int
+  category  String // 'hetero' | 'gay'
+  aboutMe   String?  @db.Text
+  services  String?  @db.Text
+  links     String?  @db.Text // enlaces a OnlyFans, Instagram, X… (uno por línea)
+  city      String?
+  phone     String?
+  whatsapp  String?
+  languages String[] @default([])
+  photos    String[] @default([])
+  isPaused  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category, isPaused])
+  @@map("content_profiles")
+}

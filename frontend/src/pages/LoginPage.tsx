@@ -6,6 +6,7 @@ import Input from '@/components/common/Input'
 import Button from '@/components/common/Button'
 import { Eye, EyeOff } from 'lucide-react'
 import BackNavBar from '@/components/common/BackNavBar'
+import StaticPageSeo from '@/components/common/StaticPageSeo'
 // import ReCAPTCHA from 'react-google-recaptcha' // TODO: reactivar captcha más adelante
 
 // CAPTCHA desactivado temporalmente. Para reactivar:
@@ -62,6 +63,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-gray-950 flex flex-col">
+      <StaticPageSeo path="/login" />
       <BackNavBar backTo="/" />
       <div className="flex-1 flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full space-y-5 animate-fade-in">
