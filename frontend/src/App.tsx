@@ -29,6 +29,7 @@ const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
 const AdminWhatsAppPage = lazy(() => import('./pages/AdminWhatsAppPage'))
+const AdminTelegramPage = lazy(() => import('./pages/AdminTelegramPage'))
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage'))
 const AdminRoute = lazy(() => import('./components/admin/AdminRoute'))
 const PublicRoamPage = lazy(() => import('./pages/PublicRoamPage'))
@@ -182,6 +183,7 @@ function App() {
           <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
           <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
           <Route path="/admin/whatsapp" element={<AdminRoute><AdminWhatsAppPage /></AdminRoute>} />
+          <Route path="/admin/telegram" element={<AdminRoute><AdminTelegramPage /></AdminRoute>} />
           <Route path="/admin" element={<Navigate to="/admin/login" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>

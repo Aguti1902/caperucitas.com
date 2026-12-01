@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import TelegramJoinButton from '../components/common/TelegramJoinButton'
 import { useNavigate } from 'react-router-dom'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
@@ -347,6 +348,10 @@ export default function EditProfilePage() {
         >
           {formData.showExactLocation ? 'ACTIVAR privacidad' : 'DESACTIVAR privacidad'}
         </button>
+      </div>
+
+      <div className="mb-6">
+        <TelegramJoinButton subtitle="Entérate antes que nadie de ofertas para anunciantes" />
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">

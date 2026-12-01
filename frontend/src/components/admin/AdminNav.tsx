@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { BarChart3, AlertTriangle, Users, MessageCircle, LineChart } from 'lucide-react';
+import { BarChart3, AlertTriangle, Users, Send, LineChart } from 'lucide-react';
 
 export default function AdminNav() {
   const navigate = useNavigate();
@@ -71,17 +71,18 @@ export default function AdminNav() {
             )}
           </button>
 
+          {/* La antigua sección de WhatsApp sigue en /admin/whatsapp, pero ya no aparece en el menú */}
           <button
-            onClick={() => navigate('/admin/whatsapp')}
+            onClick={() => navigate('/admin/telegram')}
             className={`flex items-center gap-2 px-5 py-3 font-semibold transition relative ${
-              isActive('/admin/whatsapp')
+              isActive('/admin/telegram')
                 ? 'text-[#fc4d5c]'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
-            <MessageCircle className="w-5 h-5" />
-            WhatsApp
-            {isActive('/admin/whatsapp') && (
+            <Send className="w-5 h-5" />
+            Telegram
+            {isActive('/admin/telegram') && (
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#fc4d5c] to-[#fc4d5c]/50 rounded-t-full"></div>
             )}
           </button>

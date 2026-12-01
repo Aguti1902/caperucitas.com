@@ -274,6 +274,14 @@ app.use('/api/blocks', blockRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/roam', roamRoutes);
 app.use('/api/admin', adminRoutes);
+app.get('/api/telegram/link', async (req, res, next) => {
+  try {
+    const { getPublicTelegramLink } = await import('./controllers/telegram.controller');
+    await getPublicTelegramLink(req, res);
+  } catch (err) {
+    next(err);
+  }
+});
 app.use('/api/private-photos', privatePhotoRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/payments', paymentRoutes);
@@ -491,6 +499,16 @@ cron.schedule('5 0 * * *', async () => {
   }
 });
 
+// Cron: publicar promociones de Telegram programadas (cada minuto)
+cron.schedule('* * * * *', async () => {
+  try {
+    const { processDueTelegramPosts } = await import('./services/telegram.service');
+    await processDueTelegramPosts();
+  } catch (err) {
+    console.error('❌ Error cron Telegram:', err);
+  }
+});
+
 // Cron SEO diario (06:15 UTC): cobertura ciudades + IndexNow + informe
 cron.schedule('15 6 * * *', async () => {
   console.log('⏰ Cron: SEO diario…');
@@ -547,6 +565,16 @@ async function bootstrap() {
     console.log('✅ Global chat schema listo');
   } catch (err: any) {
     console.warn('⚠️ Global chat schema al arrancar:', err?.message);
+  }
+
+  try {
+    const { ensureTelegramSchema } = await import('./utils/telegram-schema-migrate.utils');
+    await ensureTelegramSchema();
+    const { recoverStuckTelegramPosts } = await import('./services/telegram.service');
+    await recoverStuckTelegramPosts();
+    console.log('✅ Telegram schema listo');
+  } catch (err: any) {
+    console.warn('⚠️ Telegram schema al arrancar:', err?.message);
   }
 
   try {

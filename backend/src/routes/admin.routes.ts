@@ -3,6 +3,7 @@ import { authenticateAdminToken } from '../middleware/auth.middleware';
 import * as adminController from '../controllers/admin.controller';
 import * as analyticsController from '../controllers/analytics.controller';
 import * as whatsappController from '../controllers/whatsapp.controller';
+import * as telegramController from '../controllers/telegram.controller';
 import { whatsappImageUpload, handleWhatsAppExcelUpload } from '../config/whatsapp-upload';
 const router = Router();
 
@@ -18,6 +19,22 @@ router.get('/stats', authenticateAdminToken, adminController.getStats);
 router.get('/analytics', authenticateAdminToken, analyticsController.getAnalyticsDashboard);
 router.get('/analytics/diagnostics', authenticateAdminToken, analyticsController.getAnalyticsDiagnostics);
 router.get('/analytics/status', authenticateAdminToken, analyticsController.getAnalyticsStatus);
+
+// Telegram (promociones por canal)
+const telegramUpload: import('express').RequestHandler = (req, res, next) => {
+  telegramController.telegramImageUpload.single('image')(req, res, (err: any) => {
+    if (err) {
+      const msg = err?.code === 'LIMIT_FILE_SIZE' ? 'La imagen pesa demasiado (máximo 8 MB).' : err?.message || 'Imagen no válida';
+      return res.status(400).json({ error: msg });
+    }
+    next();
+  });
+};
+router.get('/telegram/status', authenticateAdminToken, telegramController.getStatus);
+router.get('/telegram/posts', authenticateAdminToken, telegramController.listPosts);
+router.post('/telegram/posts', authenticateAdminToken, telegramUpload, telegramController.createPost);
+router.post('/telegram/posts/:id/cancel', authenticateAdminToken, telegramController.cancelPost);
+router.post('/telegram/posts/:id/retry', authenticateAdminToken, telegramController.retryPost);
 
 // WhatsApp / Evolution API
 router.get('/whatsapp/stats', authenticateAdminToken, whatsappController.getWhatsAppStats);

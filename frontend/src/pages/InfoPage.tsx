@@ -1,4 +1,5 @@
 import Logo from '@/components/common/Logo'
+import TelegramJoinButton from '../components/common/TelegramJoinButton'
 import { BookOpen, FileText, Shield, Cookie, Users } from 'lucide-react'
 import { useState } from 'react'
 import TermsAndConditions from '@/components/legal/TermsAndConditions'
@@ -24,6 +25,10 @@ export default function InfoPage() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="text-center mb-8">
         <Logo size="md" className="mx-auto mb-4" />
+      </div>
+
+      <div className="mb-8 max-w-md mx-auto">
+        <TelegramJoinButton subtitle="Novedades y promociones de Caperucitas" />
       </div>
 
       {/* Tabs de navegación */}

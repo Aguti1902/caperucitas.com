@@ -293,3 +293,67 @@ export const reconnectWhatsAppSession = async (instanceName = 'caperucitas') => 
 
 export default adminApi;
 
+
+// ---------- Telegram (promociones por canal) ----------
+export interface TelegramStatus {
+  configured: boolean;
+  connected: boolean;
+  botUsername?: string;
+  channelTitle?: string;
+  channelUsername?: string;
+  subscribers?: number;
+  canPost?: boolean;
+  inviteUrl: string | null;
+  problem?: string;
+}
+
+export interface TelegramPost {
+  id: string;
+  text: string;
+  hasImage: boolean;
+  buttonText: string | null;
+  buttonUrl: string | null;
+  status: 'scheduled' | 'sending' | 'sent' | 'failed' | 'cancelled';
+  scheduledAt: string;
+  sentAt: string | null;
+  error: string | null;
+  link: string | null;
+  createdAt: string;
+}
+
+export const getTelegramStatus = async (): Promise<TelegramStatus> => {
+  const response = await adminApi.get('/telegram/status');
+  return response.data;
+};
+
+export const getTelegramPosts = async (): Promise<TelegramPost[]> => {
+  const response = await adminApi.get('/telegram/posts');
+  return response.data.posts;
+};
+
+export const createTelegramPost = async (data: {
+  text: string;
+  image?: File | null;
+  buttonText?: string;
+  buttonUrl?: string;
+  scheduledAt?: string | null;
+}): Promise<TelegramPost> => {
+  const fd = new FormData();
+  fd.append('text', data.text);
+  if (data.image) fd.append('image', data.image);
+  if (data.buttonText) fd.append('buttonText', data.buttonText);
+  if (data.buttonUrl) fd.append('buttonUrl', data.buttonUrl);
+  if (data.scheduledAt) fd.append('scheduledAt', data.scheduledAt);
+  const response = await adminApi.post('/telegram/posts', fd);
+  return response.data.post;
+};
+
+export const cancelTelegramPost = async (id: string) => {
+  const response = await adminApi.post(`/telegram/posts/${id}/cancel`);
+  return response.data;
+};
+
+export const retryTelegramPost = async (id: string): Promise<TelegramPost> => {
+  const response = await adminApi.post(`/telegram/posts/${id}/retry`);
+  return response.data.post;
+};

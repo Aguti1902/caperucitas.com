@@ -458,3 +458,22 @@ model WhatsAppSettings {
   @@map("whatsapp_settings")
 }
 
+
+// --- Promociones por canal de Telegram ---
+model TelegramPost {
+  id                String    @id @default(uuid())
+  text              String
+  imageData         Bytes?
+  imageMime         String?
+  buttonText        String?
+  buttonUrl         String?
+  status            String    @default("scheduled") // scheduled | sending | sent | failed | cancelled
+  scheduledAt       DateTime  @default(now())
+  sentAt            DateTime?
+  error             String?
+  telegramMessageId Int?
+  createdAt         DateTime  @default(now())
+
+  @@index([status, scheduledAt])
+  @@map("telegram_posts")
+}
