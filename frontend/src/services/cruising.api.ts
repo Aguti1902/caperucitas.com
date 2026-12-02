@@ -20,7 +20,7 @@ export interface CruisingMarker {
   lat: number
   lng: number
   distance: string
-  exact: { lat: number; lng: number; requestId: string; expiresAt: string } | null
+  exact: { lat: number; lng: number; requestId: string; expiresAt: string; minutesLeft: number } | null
 }
 
 export interface CruisingIncoming {

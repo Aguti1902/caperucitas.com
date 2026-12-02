@@ -354,15 +354,17 @@ export async function sync(token: unknown, lat: unknown, lng: unknown, skipRateL
   );
 
   // Permisos de ubicación exacta aceptados y vigentes (en ambos sentidos)
-  const accepted = await prisma.$queryRawUnsafe<{ id: string; from_hash: string; to_hash: string; expires_at: Date }[]>(
-    `SELECT id, from_hash, to_hash, expires_at FROM cruising_exact_requests
+  const accepted = await prisma.$queryRawUnsafe<{ id: string; from_hash: string; to_hash: string; expires_at: Date; mins_left: number }[]>(
+    `SELECT id, from_hash, to_hash, expires_at,
+            GREATEST(1, CEIL(EXTRACT(EPOCH FROM (expires_at - NOW())) / 60))::int AS mins_left
+     FROM cruising_exact_requests
      WHERE status = 'accepted' AND expires_at > NOW() AND (from_hash = $1 OR to_hash = $1)`,
     me.token_hash
   );
-  const sharedWith = new Map<string, { requestId: string; expiresAt: Date }>();
+  const sharedWith = new Map<string, { requestId: string; expiresAt: Date; minutesLeft: number }>();
   for (const a of accepted) {
     const other = a.from_hash === me.token_hash ? a.to_hash : a.from_hash;
-    sharedWith.set(other, { requestId: a.id, expiresAt: a.expires_at });
+    sharedWith.set(other, { requestId: a.id, expiresAt: a.expires_at, minutesLeft: a.mins_left });
   }
 
   const byHash = new Map<string, SessionRow>();
@@ -384,7 +386,10 @@ export async function sync(token: unknown, lat: unknown, lng: unknown, skipRateL
           lat: o.approx_lat,
           lng: o.approx_lng,
           distance: roundDistance(km),
-          exact: share && o.lat != null ? { lat: o.lat, lng: o.lng, requestId: share.requestId, expiresAt: share.expiresAt } : null,
+          exact:
+            share && o.lat != null
+              ? { lat: o.lat, lng: o.lng, requestId: share.requestId, expiresAt: share.expiresAt, minutesLeft: share.minutesLeft }
+              : null,
         },
       };
     })

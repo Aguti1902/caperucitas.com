@@ -33,10 +33,6 @@ const REPORT_REASONS: { id: string; label: string }[] = [
   { id: 'otro', label: 'Otro motivo' },
 ]
 
-function minutesLeft(iso: string) {
-  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 60000))
-}
-
 function describe(m: { ageBand: string; role: CruisingRole | null; mode: CruisingMode }) {
   if (m.mode === 'party') return 'Sex Party'
   return `${m.ageBand} años · ${m.role ? api.ROLE_LABEL[m.role] : ''}`
@@ -71,6 +67,8 @@ export default function CruisingMapPage() {
   const [panicDone, setPanicDone] = useState(false)
   const watchRef = useRef<number | null>(null)
   const [handledRequests, setHandledRequests] = useState<string[]>([])
+  // Se incrementa al desconectar: respuestas que lleguen tarde se ignoran (no vuelve a aparecer el mapa)
+  const epochRef = useRef(0)
 
   const flash = (msg: string) => {
     setToast(msg)
@@ -108,8 +106,8 @@ export default function CruisingMapPage() {
             resolved = true
             reject(err)
           } else if (err.code === err.PERMISSION_DENIED) {
+            epochRef.current += 1
             api.disconnect(false).catch(() => {})
-            api.setToken(null)
             setState(null)
           }
         },
@@ -131,8 +129,10 @@ export default function CruisingMapPage() {
 
   const doSync = useCallback(async () => {
     const pos = positionRef.current
+    const epoch = epochRef.current
     try {
       const s = await api.sync(pos?.lat, pos?.lng)
+      if (epoch !== epochRef.current) return
       setState(s)
     } catch (err: any) {
       if (handleLost(err)) return
@@ -216,6 +216,7 @@ export default function CruisingMapPage() {
         consentMap,
       })
       api.savePrefs({ nickname: nickname.trim(), role, mode, description: description.trim() })
+      epochRef.current += 1
       setState(s)
       setPanicDone(false)
     } catch (err) {
@@ -227,6 +228,7 @@ export default function CruisingMapPage() {
 
   const handleDisconnect = async (panic: boolean) => {
     // Primero quitamos todo de la pantalla; el aviso al servidor va a la vez
+    epochRef.current += 1
     const p = api.disconnect(panic).catch(() => {})
     stopGeo()
     setState(null)
@@ -494,7 +496,7 @@ export default function CruisingMapPage() {
           <div className="rounded-xl bg-yellow-500 text-gray-900 px-3 py-2 text-sm font-semibold flex items-center justify-between gap-2">
             <span>
               Compartiendo ubicación exacta con {activeShares.map((m) => m.nickname).join(', ')} (
-              {minutesLeft(activeShares[0].exact!.expiresAt)} min)
+              {activeShares[0].exact!.minutesLeft} min)
             </span>
             <button
               onClick={() => withSync(() => Promise.all(activeShares.map((m) => api.revokeExact(m.exact!.requestId))), 'Has dejado de compartir tu ubicación exacta.')}
@@ -580,7 +582,7 @@ export default function CruisingMapPage() {
                   return (
                     <div className="rounded-xl bg-yellow-500/15 border border-yellow-500 p-3 mb-2 text-sm">
                       <p className="text-yellow-300 font-semibold flex items-center gap-1">
-                        <Crosshair className="w-4 h-4" /> Ubicación exacta compartida ({minutesLeft(selected.exact.expiresAt)} min)
+                        <Crosshair className="w-4 h-4" /> Ubicación exacta compartida ({selected.exact.minutesLeft} min)
                       </p>
                       <button
                         onClick={() => withSync(() => api.revokeExact(selected.exact!.requestId), 'Has dejado de compartir la ubicación exacta.')}
