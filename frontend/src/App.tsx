@@ -24,6 +24,9 @@ const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
 const EmailSentPage = lazy(() => import('./pages/EmailSentPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const CruisingInfoPage = lazy(() => import('./pages/CruisingInfoPage'))
+const CruisingMapPage = lazy(() => import('./pages/CruisingMapPage'))
+const AdminCruisingPage = lazy(() => import('./pages/AdminCruisingPage'))
 const ContentXPage = lazy(() => import('./pages/ContentXPage'))
 const ContentXDetailPage = lazy(() => import('./pages/ContentXDetailPage'))
 const ContentXEditPage = lazy(() => import('./pages/ContentXEditPage'))
@@ -111,6 +114,9 @@ function App() {
           <Route path="/sexo-gratis/:categorySlug/en/:citySlug" element={<IndexPage />} />
           <Route path="/sexo-gratis/:citySlug" element={<IndexPage />} />
           <Route path="/ciudades" element={<CitiesDirectoryPage />} />
+          <Route path="/cruising" element={<CruisingInfoPage />} />
+          <Route path="/cruising/como-funciona" element={<CruisingInfoPage />} />
+          <Route path="/cruising/mapa" element={<CruisingMapPage />} />
           <Route path="/contenido-x" element={<ContentXPage />} />
           <Route path="/contenido-x/:id" element={<ContentXDetailPage />} />
           <Route path="/blog" element={<BlogIndexPage />} />
@@ -189,6 +195,7 @@ function App() {
           <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
           <Route path="/admin/analytics" element={<AdminRoute><AdminAnalyticsPage /></AdminRoute>} />
           <Route path="/admin/whatsapp" element={<AdminRoute><AdminWhatsAppPage /></AdminRoute>} />
+          <Route path="/admin/cruising" element={<AdminRoute><AdminCruisingPage /></AdminRoute>} />
           <Route path="/admin/telegram" element={<AdminRoute><AdminTelegramPage /></AdminRoute>} />
           <Route path="/admin" element={<Navigate to="/admin/login" />} />
           <Route path="*" element={<Navigate to="/" />} />

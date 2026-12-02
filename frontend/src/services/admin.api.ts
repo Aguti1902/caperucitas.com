@@ -357,3 +357,28 @@ export const retryTelegramPost = async (id: string): Promise<TelegramPost> => {
   const response = await adminApi.post(`/telegram/posts/${id}/retry`);
   return response.data.post;
 };
+
+// ---------- Cruising (moderación) ----------
+export interface CruisingReport {
+  id: string
+  nickname: string | null
+  description: string | null
+  reason: string
+  status: 'pending' | 'resolved' | 'dismissed'
+  createdAt: string
+  totalReports: number
+  banned: boolean
+}
+
+export interface CruisingOverview {
+  online: number
+  parties: number
+  sessionsLast24h: number
+  bans: number
+  reports: CruisingReport[]
+}
+
+export const getCruisingOverview = async (): Promise<CruisingOverview> => (await adminApi.get('/cruising')).data
+export const banCruisingReport = async (id: string) => (await adminApi.post(`/cruising/reports/${id}/ban`)).data
+export const unbanCruisingReport = async (id: string) => (await adminApi.post(`/cruising/reports/${id}/unban`)).data
+export const dismissCruisingReport = async (id: string) => (await adminApi.post(`/cruising/reports/${id}/dismiss`)).data

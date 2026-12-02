@@ -179,6 +179,13 @@ export default function LandingPage() {
               Tengo 18 años y busco sexo gratis
             </button>
             <button
+              onClick={() => navigate('/cruising')}
+              className="w-full bg-gray-900 hover:bg-gray-800 active:scale-95 text-white font-black text-lg py-4 rounded-xl transition-all border-2 border-[#b91c3a] flex flex-col items-center leading-tight"
+            >
+              <span>Tengo 18 años · CRUISING</span>
+              <span className="text-xs font-semibold text-gray-300 mt-0.5">Hombres conectados cerca de ti · Nuevo</span>
+            </button>
+            <button
               onClick={handleNotAdult}
               className="w-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black text-lg py-5 rounded-xl transition-all"
             >

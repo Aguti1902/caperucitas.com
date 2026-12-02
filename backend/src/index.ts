@@ -83,6 +83,7 @@ import subscriptionRoutes from './routes/subscription.routes';
 import roamRoutes from './routes/roam.routes';
 import adminRoutes from './routes/admin.routes';
 import contentProfileRoutes from './routes/contentProfile.routes';
+import cruisingRoutes from './routes/cruising.routes';
 import privatePhotoRoutes from './routes/privatePhoto.routes';
 import reportRoutes from './routes/report.routes';
 import paymentRoutes from './routes/payment.routes';
@@ -116,6 +117,8 @@ const globalLimiter = rateLimit({
       if (req.method === 'GET') return true
       if (p === '/api/global-chat/presence' || p.endsWith('/presence')) return true
     }
+    // Cruising tiene su propio límite (latido cada ~20 s por usuario)
+    if (p.startsWith('/api/cruising')) return true
     return false
   },
 });
@@ -284,6 +287,7 @@ app.get('/api/telegram/link', async (req, res, next) => {
   }
 });
 app.use('/api/content-profiles', contentProfileRoutes);
+app.use('/api/cruising', cruisingRoutes);
 app.use('/api/private-photos', privatePhotoRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/payments', paymentRoutes);
@@ -511,6 +515,16 @@ cron.schedule('* * * * *', async () => {
   }
 });
 
+// Cron: Cruising — caducar conexiones sin actividad (15 min) y permisos vencidos
+cron.schedule('* * * * *', async () => {
+  try {
+    const { expireCruising } = await import('./services/cruising.service');
+    await expireCruising();
+  } catch (err) {
+    console.error('❌ Error cron Cruising:', err);
+  }
+});
+
 // Cron SEO diario (06:15 UTC): cobertura ciudades + IndexNow + informe
 cron.schedule('15 6 * * *', async () => {
   console.log('⏰ Cron: SEO diario…');
@@ -577,6 +591,14 @@ async function bootstrap() {
     console.log('✅ Telegram schema listo');
   } catch (err: any) {
     console.warn('⚠️ Telegram schema al arrancar:', err?.message);
+  }
+
+  try {
+    const { ensureCruisingSchema } = await import('./utils/cruising-migrate.utils');
+    await ensureCruisingSchema();
+    console.log('✅ Cruising schema listo');
+  } catch (err: any) {
+    console.warn('⚠️ Cruising schema al arrancar:', err?.message);
   }
 
   try {

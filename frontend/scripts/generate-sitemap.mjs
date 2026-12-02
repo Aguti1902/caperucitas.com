@@ -52,6 +52,7 @@ const staticPages = [
   { loc: '/chat-global', priority: '0.6', changefreq: 'weekly' },
   { loc: '/roam', priority: '0.5', changefreq: 'monthly' },
   { loc: '/contenido-x', priority: '0.7', changefreq: 'daily' },
+  { loc: '/cruising', priority: '0.8', changefreq: 'weekly' },
   { loc: '/register', priority: '0.6', changefreq: 'monthly' },
   { loc: '/normas', priority: '0.4', changefreq: 'monthly' },
   { loc: '/privacidad', priority: '0.3', changefreq: 'yearly' },

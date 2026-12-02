@@ -4,6 +4,7 @@ import * as adminController from '../controllers/admin.controller';
 import * as analyticsController from '../controllers/analytics.controller';
 import * as whatsappController from '../controllers/whatsapp.controller';
 import * as telegramController from '../controllers/telegram.controller';
+import * as cruisingController from '../controllers/cruising.controller';
 import { whatsappImageUpload, handleWhatsAppExcelUpload } from '../config/whatsapp-upload';
 const router = Router();
 
@@ -19,6 +20,12 @@ router.get('/stats', authenticateAdminToken, adminController.getStats);
 router.get('/analytics', authenticateAdminToken, analyticsController.getAnalyticsDashboard);
 router.get('/analytics/diagnostics', authenticateAdminToken, analyticsController.getAnalyticsDiagnostics);
 router.get('/analytics/status', authenticateAdminToken, analyticsController.getAnalyticsStatus);
+
+// Cruising (moderación)
+router.get('/cruising', authenticateAdminToken, cruisingController.adminOverview);
+router.post('/cruising/reports/:id/ban', authenticateAdminToken, cruisingController.adminBan);
+router.post('/cruising/reports/:id/unban', authenticateAdminToken, cruisingController.adminUnban);
+router.post('/cruising/reports/:id/dismiss', authenticateAdminToken, cruisingController.adminDismiss);
 
 // Telegram (promociones por canal)
 const telegramUpload: import('express').RequestHandler = (req, res, next) => {
