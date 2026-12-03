@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   MapPin,
   AlertTriangle,
@@ -8,11 +8,11 @@ import {
   Ban,
   Flag,
   X,
-  Power,
+  Home,
   Info,
   Users,
-  Check,
   Clock,
+  LocateFixed,
 } from 'lucide-react'
 import SeoHead from '@/components/common/SeoHead'
 import CruisingMap, { markerSvg } from '@/components/cruising/CruisingMap'
@@ -40,19 +40,6 @@ function describe(m: { ageBand: string; role: CruisingRole | null; mode: Cruisin
 
 export default function CruisingMapPage() {
   const navigate = useNavigate()
-  const prefs = useMemo(() => api.getPrefs(), [])
-
-  // ---------- formulario ----------
-  const [nickname, setNickname] = useState(prefs.nickname || '')
-  const [birthDate, setBirthDate] = useState('')
-  const [mode, setMode] = useState<CruisingMode>(prefs.mode || 'individual')
-  const [role, setRole] = useState<CruisingRole | ''>(prefs.role || '')
-  const [description, setDescription] = useState(prefs.description || '')
-  const [confirmMale, setConfirmMale] = useState(false)
-  const [consentMap, setConsentMap] = useState(false)
-  const [formError, setFormError] = useState('')
-  const [activating, setActivating] = useState(false)
-
   // ---------- estado de la conexión ----------
   const [state, setState] = useState<CruisingState | null>(null)
   const [checking, setChecking] = useState(true)
@@ -64,7 +51,7 @@ export default function CruisingMapPage() {
   const [toast, setToast] = useState('')
   const [showLegend, setShowLegend] = useState(false)
   const [reporting, setReporting] = useState(false)
-  const [panicDone, setPanicDone] = useState(false)
+  const [recenter, setRecenter] = useState(0)
   const watchRef = useRef<number | null>(null)
   const [handledRequests, setHandledRequests] = useState<string[]>([])
   // Se incrementa al desconectar: respuestas que lleguen tarde se ignoran (no vuelve a aparecer el mapa)
@@ -108,7 +95,8 @@ export default function CruisingMapPage() {
           } else if (err.code === err.PERMISSION_DENIED) {
             epochRef.current += 1
             api.disconnect(false).catch(() => {})
-            setState(null)
+            api.setNotice('Has retirado el permiso de ubicación: te hemos desconectado y ya no apareces en el mapa.')
+            navigate('/cruising', { replace: true })
           }
         },
         { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 }
@@ -118,14 +106,14 @@ export default function CruisingMapPage() {
 
   const handleLost = useCallback((err: any) => {
     if (api.isSessionLost(err)) {
-      setState(null)
-      setSelectedId(null)
+      epochRef.current += 1
       stopGeo()
-      flash('Tu conexión ha terminado. Vuelve a activar Cruising cuando quieras.')
+      api.setNotice('Tu conexión ha terminado. Vuelve a entrar cuando quieras.')
+      navigate('/cruising', { replace: true })
       return true
     }
     return false
-  }, [])
+  }, [navigate])
 
   const doSync = useCallback(async () => {
     const pos = positionRef.current
@@ -148,8 +136,16 @@ export default function CruisingMapPage() {
       setChecking(false)
       return
     }
-    api
-      .sync()
+    const firstSync = () =>
+      api.sync().catch(async (err) => {
+        // Si el servidor pide esperar (límite de 3 s), reintentar una vez
+        if (err?.response?.status === 429) {
+          await new Promise((r) => setTimeout(r, 3500))
+          return api.sync()
+        }
+        throw err
+      })
+    firstSync()
       .then(async (s) => {
         if (cancelled) return
         setState(s)
@@ -165,6 +161,11 @@ export default function CruisingMapPage() {
       cancelled = true
     }
   }, [startGeo])
+
+  // Sin conexión activa: a la portada de Cruising (allí está la ficha y el botón ENTRAR)
+  useEffect(() => {
+    if (!checking && !state) navigate('/cruising', { replace: true })
+  }, [checking, state, navigate])
 
   // Latido periódico mientras estoy conectado
   const connected = !!state
@@ -185,60 +186,17 @@ export default function CruisingMapPage() {
   useEffect(() => () => stopGeo(), [])
 
   // ---------- acciones ----------
-  const handleActivate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setFormError('')
-    if (!confirmMale) return setFormError('Confirma que eres un hombre mayor de 18 años.')
-    if (!birthDate) return setFormError('Indica tu fecha de nacimiento.')
-    if (!consentMap) return setFormError('Acepta aparecer en el mapa para continuar.')
-    if (mode === 'individual' && !role) return setFormError('Elige tu rol.')
-    if (mode === 'party' && !description.trim()) return setFormError('Describe brevemente la Sex Party.')
-    setActivating(true)
-    try {
-      let pos = positionRef.current
-      if (!pos || geo !== 'ok') {
-        try {
-          pos = await startGeo()
-        } catch {
-          setFormError('Necesitamos tu ubicación para mostrarte el mapa. Activa el permiso de ubicación en tu navegador.')
-          return
-        }
-      }
-      const s = await api.activate({
-        nickname: nickname.trim(),
-        birthDate,
-        mode,
-        role: mode === 'party' ? null : (role as CruisingRole),
-        description: description.trim(),
-        lat: pos.lat,
-        lng: pos.lng,
-        confirmMale,
-        consentMap,
-      })
-      api.savePrefs({ nickname: nickname.trim(), role, mode, description: description.trim() })
-      epochRef.current += 1
-      setState(s)
-      setPanicDone(false)
-    } catch (err) {
-      setFormError(api.errorText(err))
-    } finally {
-      setActivating(false)
-    }
-  }
-
   const handleDisconnect = async (panic: boolean) => {
     // Primero quitamos todo de la pantalla; el aviso al servidor va a la vez
     epochRef.current += 1
     const p = api.disconnect(panic).catch(() => {})
     stopGeo()
-    setState(null)
-    setSelectedId(null)
-    setPosition(null)
-    if (panic) {
-      setPanicDone(true)
-    } else {
-      flash('Te has desconectado. Ya no apareces en el mapa.')
-    }
+    api.setNotice(
+      panic
+        ? 'Desconectado. Ya no apareces en el mapa y se han retirado los permisos de ubicación.'
+        : 'Te has desconectado. Ya no apareces en el mapa.'
+    )
+    navigate(panic ? '/cruising' : '/', { replace: true })
     await p
   }
 
@@ -279,166 +237,7 @@ export default function CruisingMapPage() {
     )
   }
 
-  if (!state) {
-    return (
-      <div className="min-h-screen bg-gray-950 text-white">
-        <SeoHead
-          title="Activar Cruising | Caperucitas.com"
-          description="Activa Cruising y aparece en el mapa de hombres conectados cerca de ti."
-          canonical="https://www.caperucitas.com/cruising/mapa"
-          noindex
-        />
-        <div className="max-w-lg mx-auto px-4 py-6">
-          <div className="flex items-center justify-between mb-4">
-            <button onClick={() => navigate('/cruising')} className="text-gray-400 hover:text-white text-sm">
-              ← Volver
-            </button>
-            <Link to="/cruising" className="text-gray-400 hover:text-white text-sm flex items-center gap-1">
-              <Info className="w-4 h-4" /> Cómo funciona
-            </Link>
-          </div>
-
-          {panicDone && (
-            <div className="mb-4 rounded-xl border border-green-600 bg-green-900/30 p-3 text-green-300 text-sm flex items-center gap-2">
-              <Check className="w-5 h-5" /> Desconectado. Ya no apareces en el mapa y se han retirado los permisos de ubicación.
-            </div>
-          )}
-          {toast && <div className="mb-4 rounded-xl border border-gray-700 bg-gray-900 p-3 text-gray-200 text-sm">{toast}</div>}
-
-          <div className="rounded-2xl bg-gray-900 border border-gray-800 p-5 text-center mb-5">
-            <h1 className="text-3xl font-black tracking-wide">CRUISING</h1>
-            <p className="text-gray-400 mt-1">Encuentra hombres cerca de ti</p>
-          </div>
-
-          <form onSubmit={handleActivate} className="space-y-5">
-            <div>
-              <label className="block text-sm font-semibold text-gray-300 mb-2">Modalidad</label>
-              <div className="grid grid-cols-2 gap-2">
-                {(['individual', 'party'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMode(m)}
-                    className={`py-3 rounded-xl font-bold border ${
-                      mode === m
-                        ? m === 'party'
-                          ? 'bg-orange-500 border-orange-400 text-white'
-                          : 'bg-red-600 border-red-500 text-white'
-                        : 'bg-gray-900 border-gray-700 text-gray-300'
-                    }`}
-                  >
-                    {m === 'party' ? 'Sex Party' : 'Individual'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-gray-300 mb-2">Apodo *</label>
-              <input
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                maxLength={20}
-                required
-                placeholder="Ej: Lobo, Discreto…"
-                className="w-full rounded-xl bg-gray-900 border border-gray-700 focus:border-red-500 outline-none p-3"
-              />
-              <p className="text-gray-500 text-xs mt-1">No pongas tu nombre real ni teléfonos.</p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-gray-300 mb-2">Fecha de nacimiento *</label>
-              <input
-                type="date"
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                max={new Date(Date.now() - 18 * 365.25 * 86400000).toISOString().slice(0, 10)}
-                required
-                className="w-full rounded-xl bg-gray-900 border border-gray-700 focus:border-red-500 outline-none p-3 [color-scheme:dark]"
-              />
-              <p className="text-gray-500 text-xs mt-1">
-                No la guardamos: solo la usamos para comprobar tu edad y mostrar tu intervalo (18–40 o 41–99).
-              </p>
-            </div>
-
-            {mode === 'individual' && (
-              <div>
-                <label className="block text-sm font-semibold text-gray-300 mb-2">Rol *</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['activo', 'pasivo', 'versatil'] as const).map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setRole(r)}
-                      className={`py-3 rounded-xl font-bold border-2 ${role === r ? 'text-white' : 'text-gray-300 border-gray-700 bg-gray-900'}`}
-                      style={role === r ? { background: api.ROLE_COLORS[r], borderColor: api.ROLE_COLORS[r] } : undefined}
-                    >
-                      {api.ROLE_LABEL[r]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-sm font-semibold text-gray-300 mb-2">
-                {mode === 'party' ? 'Descripción de la fiesta *' : 'Descripción (opcional)'}
-              </label>
-              <input
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={50}
-                placeholder={mode === 'party' ? 'Ej: Fiesta tranquila, hasta las 2' : 'Ej: Discreto, con sitio'}
-                className="w-full rounded-xl bg-gray-900 border border-gray-700 focus:border-red-500 outline-none p-3"
-              />
-              <p className="text-gray-500 text-xs mt-1 text-right">{description.length}/50</p>
-              {mode === 'party' && (
-                <p className="text-orange-300 text-xs">No publiques la dirección exacta: solo se muestra una zona aproximada.</p>
-              )}
-            </div>
-
-            <div className="space-y-3 rounded-xl border border-gray-800 bg-gray-900/60 p-4">
-              <label className="flex items-start gap-3 text-sm cursor-pointer">
-                <input type="checkbox" checked={confirmMale} onChange={(e) => setConfirmMale(e.target.checked)} className="mt-1" />
-                <span>Soy un hombre mayor de 18 años y acepto las normas de Cruising.</span>
-              </label>
-              <label className="flex items-start gap-3 text-sm cursor-pointer">
-                <input type="checkbox" checked={consentMap} onChange={(e) => setConsentMap(e.target.checked)} className="mt-1" />
-                <span>
-                  Acepto aparecer en el mapa con una <strong>ubicación aproximada</strong> mientras esté conectado. Mi posición exacta
-                  solo se compartirá si yo lo acepto.
-                </span>
-              </label>
-            </div>
-
-            {(geo === 'denied' || geo === 'unavailable') && (
-              <div className="rounded-xl border border-amber-600 bg-amber-900/20 p-3 text-amber-300 text-sm">
-                {geo === 'denied'
-                  ? 'Has bloqueado la ubicación. Actívala en los ajustes del navegador para este sitio y vuelve a intentarlo.'
-                  : 'No hemos podido obtener tu ubicación. Revisa que el GPS esté activado.'}
-              </div>
-            )}
-            {formError && (
-              <div className="rounded-xl border border-red-600 bg-red-900/20 p-3 text-red-300 text-sm flex gap-2">
-                <AlertTriangle className="w-5 h-5 flex-shrink-0" /> {formError}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={activating}
-              className="w-full rounded-2xl bg-[#b91c3a] hover:bg-[#cc1f40] disabled:opacity-60 py-5 flex flex-col items-center gap-1"
-            >
-              <MapPin className="w-7 h-7" />
-              <span className="text-2xl font-black">{activating ? 'CONECTANDO…' : 'ACTIVAR CRUISING'}</span>
-              <span className="text-sm text-white/90">Conectarme y aparecer en el mapa</span>
-            </button>
-            <p className="text-center text-gray-400 text-xs">Tu ubicación solo estará disponible mientras estés conectado.</p>
-          </form>
-        </div>
-      </div>
-    )
-  }
+  if (!state) return null
 
   // ---------- mapa ----------
   return (
@@ -449,7 +248,13 @@ export default function CruisingMapPage() {
         canonical="https://www.caperucitas.com/cruising/mapa"
         noindex
       />
-      <CruisingMap myPosition={position} radiusKm={state.radiusKm} markers={state.markers} onSelect={setSelectedId} />
+      <CruisingMap
+        myPosition={position}
+        radiusKm={state.radiusKm}
+        markers={state.markers}
+        onSelect={setSelectedId}
+        recenterSignal={recenter}
+      />
 
       {/* Barra superior */}
       <div className="absolute top-0 inset-x-0 z-[500] p-2 flex items-start justify-between gap-2 pointer-events-none">
@@ -462,16 +267,17 @@ export default function CruisingMapPage() {
             <Users className="w-3 h-3" /> {state.markers.length} conectados en 20 km
           </div>
         </div>
-        <div className="pointer-events-auto flex flex-col gap-2 items-end mr-12">
-          <button
-            onClick={() => handleDisconnect(true)}
-            className="rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 border-2 border-white px-4 py-2.5 font-black text-sm shadow-xl flex items-center gap-1.5"
-            aria-label="Pánico: desconectar inmediatamente"
-          >
-            <AlertTriangle className="w-4 h-4" /> PÁNICO
-          </button>
-        </div>
       </div>
+
+      {/* Botón centrar en mi posición (debajo del zoom) */}
+      <button
+        onClick={() => setRecenter((n) => n + 1)}
+        className="absolute top-[92px] right-[10px] z-[500] w-[34px] h-[34px] rounded-lg bg-gray-900/90 border border-gray-700 text-emerald-400 flex items-center justify-center"
+        aria-label="Centrar en mi posición"
+        title="Centrar en mi posición"
+      >
+        <LocateFixed className="w-5 h-5" />
+      </button>
 
       {/* Avisos */}
       {geo === 'denied' && (
@@ -480,7 +286,7 @@ export default function CruisingMapPage() {
         </div>
       )}
       {state.markers.length === 0 && !selected && (
-        <div className="absolute top-20 inset-x-4 z-[400] mx-auto max-w-sm rounded-xl bg-black/80 p-3 text-center text-sm text-gray-200">
+        <div className="absolute top-20 left-4 right-14 z-[400] mx-auto max-w-sm rounded-xl bg-black/80 p-3 text-center text-sm text-gray-200">
           Ahora mismo no hay nadie conectado cerca. Quédate conectado: aparecerán en cuanto se conecten.
         </div>
       )}
@@ -490,8 +296,8 @@ export default function CruisingMapPage() {
         </div>
       )}
 
-      {/* Barra inferior */}
-      <div className="absolute bottom-0 inset-x-0 z-[500] p-2 space-y-2">
+      {/* Parte inferior: aviso de ubicación compartida + PÁNICO + barra */}
+      <div className="absolute bottom-0 inset-x-0 z-[500] p-2 space-y-2 max-w-lg mx-auto">
         {activeShares.length > 0 && !selected && (
           <div className="rounded-xl bg-yellow-500 text-gray-900 px-3 py-2 text-sm font-semibold flex items-center justify-between gap-2">
             <span>
@@ -506,24 +312,34 @@ export default function CruisingMapPage() {
             </button>
           </div>
         )}
-        <div className="flex gap-2">
-          <button
-            onClick={() => setShowLegend((v) => !v)}
-            className="rounded-xl bg-black/80 px-3 py-3 text-sm font-semibold flex items-center gap-1"
-          >
-            <Info className="w-4 h-4" /> Colores
-          </button>
+        <button
+          onClick={() => handleDisconnect(true)}
+          className="w-full rounded-2xl bg-[#9b1c1c] hover:bg-[#b42323] active:scale-[0.98] border border-red-400/40 py-3 shadow-2xl flex flex-col items-center"
+          aria-label="Pánico: desconexión inmediata"
+        >
+          <AlertTriangle className="w-6 h-6" />
+          <span className="text-xl font-black tracking-wider">PÁNICO</span>
+          <span className="text-xs font-bold">DESCONEXIÓN INMEDIATA</span>
+          <span className="text-[11px] text-white/80">Desapareces del mapa al instante</span>
+        </button>
+        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-gray-900/95 border border-gray-800 p-1.5">
           <button
             onClick={() => handleDisconnect(false)}
-            className="flex-1 rounded-xl bg-gray-800 hover:bg-gray-700 px-3 py-3 text-sm font-bold flex items-center justify-center gap-2"
+            className="rounded-xl py-2.5 text-sm font-semibold text-gray-200 hover:bg-gray-800 flex items-center justify-center gap-1.5"
           >
-            <Power className="w-4 h-4" /> Desconectar
+            <Home className="w-4 h-4" /> Salir
+          </button>
+          <button
+            onClick={() => setShowLegend((v) => !v)}
+            className={`rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-1.5 ${showLegend ? 'bg-emerald-700 text-white' : 'text-emerald-400 hover:bg-gray-800'}`}
+          >
+            <Info className="w-4 h-4" /> Colores
           </button>
         </div>
       </div>
 
       {showLegend && (
-        <div className="absolute bottom-20 left-2 z-[600] rounded-xl bg-black/90 border border-gray-700 p-4">
+        <div className="absolute bottom-[190px] right-2 z-[600] rounded-xl bg-black/90 border border-gray-700 p-4">
           <CruisingLegend compact />
         </div>
       )}

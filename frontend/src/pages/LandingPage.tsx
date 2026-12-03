@@ -80,10 +80,17 @@ export default function LandingPage() {
               </Link>
             ))}
           </nav>
+          <Link
+            to="/venta-de-contenidos-x"
+            className="flex items-center justify-center gap-1 rounded-md py-2 text-[10px] sm:text-xs font-black uppercase leading-none tracking-tight whitespace-nowrap bg-violet-300 hover:bg-violet-200 text-violet-950 transition-colors"
+          >
+            <Info className="w-3.5 h-3.5 flex-shrink-0" />
+            <span>Venta de contenidos</span>
+          </Link>
         </div>
       </header>
       {/* Hueco del mismo alto que la cabecera fija */}
-      <div aria-hidden="true" className="h-[92px] flex-shrink-0" />
+      <div aria-hidden="true" className="h-[124px] flex-shrink-0" />
 
       <main className="flex-1 max-w-2xl mx-auto w-full px-0 flex flex-col">
 
@@ -177,13 +184,6 @@ export default function LandingPage() {
               className="w-full bg-yellow-500 hover:bg-yellow-400 active:scale-95 text-gray-900 font-black text-lg py-5 rounded-xl transition-all shadow-lg shadow-yellow-900/30"
             >
               Tengo 18 años y busco sexo gratis
-            </button>
-            <button
-              onClick={() => navigate('/cruising')}
-              className="w-full bg-gray-900 hover:bg-gray-800 active:scale-95 text-white font-black text-lg py-4 rounded-xl transition-all border-2 border-[#b91c3a] flex flex-col items-center leading-tight"
-            >
-              <span>Tengo 18 años · CRUISING</span>
-              <span className="text-xs font-semibold text-gray-300 mt-0.5">Hombres conectados cerca de ti · Nuevo</span>
             </button>
             <button
               onClick={handleNotAdult}

@@ -1,184 +1,250 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { MapPin, ShieldCheck, Lock, AlertTriangle, Flag, Users } from 'lucide-react'
-import BackNavBar from '@/components/common/BackNavBar'
+import { AlertTriangle, ArrowLeft, Check, MapPin } from 'lucide-react'
 import StaticPageSeo from '@/components/common/StaticPageSeo'
-import CruisingLegend from '@/components/cruising/CruisingLegend'
-import { getStats } from '@/services/cruising.api'
+import * as api from '@/services/cruising.api'
+import type { AgeBand, CruisingMode, CruisingRole } from '@/services/cruising.api'
 
-const STEPS: { title: string; text: string }[] = [
-  {
-    title: 'Activa Cruising',
-    text: 'Entra en la sección, lee las condiciones, confirma que eres mayor de 18 años y autoriza la geolocalización si deseas continuar.',
-  },
-  {
-    title: 'Completa tu ficha',
-    text: 'Elige un apodo, tu rol y escribe una breve descripción de hasta 50 caracteres. También puedes seleccionar la modalidad Sex Party.',
-  },
-  {
-    title: 'Aparece en el mapa',
-    text: 'Cuando actives la conexión, otros usuarios podrán ver tu marcador aproximado si están dentro de un radio máximo de 20 km. Tú también verás a los demás usuarios conectados en ese radio.',
-  },
-  {
-    title: 'Consulta los círculos',
-    text: 'Cada círculo indica un intervalo de edad y un rol. Los círculos naranjas son Sex Parties activas. Pulsa un marcador para ver su información.',
-  },
-  {
-    title: 'Cómo llegar',
-    text: 'Puedes ir a la ubicación aproximada o solicitar compartir la ubicación exacta. La ubicación exacta solo se comparte si ambas personas lo aceptan.',
-  },
-  {
-    title: 'Desconéctate cuando quieras',
-    text: 'Al desconectarte o pulsar PÁNICO desapareces del mapa. También desapareces automáticamente después de 15 minutos sin actividad.',
-  },
+const FOREST = '#14321f'
+
+type Choice = CruisingRole | 'party'
+
+const ROLE_CHOICES: { id: Choice; label: string; color: string }[] = [
+  { id: 'activo', label: 'Activo', color: api.ROLE_COLORS.activo },
+  { id: 'pasivo', label: 'Pasivo', color: api.ROLE_COLORS.pasivo },
+  { id: 'versatil', label: 'Versátil', color: api.ROLE_COLORS.versatil },
+  { id: 'party', label: 'Sex Party', color: api.PARTY_COLOR },
 ]
 
+function getPosition(): Promise<{ lat: number; lng: number }> {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) return reject(new Error('unavailable'))
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      (err) => reject(err),
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 30_000 }
+    )
+  })
+}
+
+/** Portada de Cruising: ficha obligatoria + ENTRAR. La información de debajo la enviará el cliente. */
 export default function CruisingInfoPage() {
   const navigate = useNavigate()
+  const prefs = useMemo(() => api.getPrefs(), [])
+  const [nickname, setNickname] = useState(prefs.nickname || '')
+  const [ageBand, setAgeBand] = useState<AgeBand | ''>(prefs.ageBand || '')
+  const [choice, setChoice] = useState<Choice | ''>(prefs.mode === 'party' ? 'party' : prefs.role || '')
+  const [description, setDescription] = useState(prefs.description || '')
+  const [confirmMale, setConfirmMale] = useState(false)
+  const [consentMap, setConsentMap] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [entering, setEntering] = useState(false)
   const [online, setOnline] = useState<number | null>(null)
+  const [activeNick, setActiveNick] = useState<string | null>(null)
 
   useEffect(() => {
-    getStats()
-      .then((s) => setOnline(s.online))
-      .catch(() => {})
+    setNotice(api.takeNotice())
+    api.getStats().then((s) => setOnline(s.online)).catch(() => {})
+    if (api.getToken()) {
+      api
+        .sync()
+        .then((s) => setActiveNick(s.me.nickname))
+        .catch(() => {})
+    }
   }, [])
 
-  const enterButton = (
-    <button
-      onClick={() => navigate('/cruising/mapa')}
-      className="w-full rounded-2xl bg-[#b91c3a] hover:bg-[#cc1f40] py-5 flex flex-col items-center gap-1 text-white shadow-xl"
-    >
-      <MapPin className="w-7 h-7" />
-      <span className="text-2xl font-black">ENTRAR EN CRUISING</span>
-      <span className="text-sm text-white/90">Solo hombres mayores de 18 años · Gratis</span>
-    </button>
-  )
+  const handleEnter = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (!nickname.trim()) return setError('Escribe tu apodo.')
+    if (!ageBand) return setError('Elige tu edad.')
+    if (!choice) return setError('Elige tu rol o Sex Party.')
+    if (!description.trim()) return setError('Escribe una breve descripción.')
+    if (!confirmMale) return setError('Confirma que eres un hombre mayor de 18 años.')
+    if (!consentMap) return setError('Acepta aparecer en el mapa con tu ubicación aproximada.')
+
+    setEntering(true)
+    try {
+      let pos: { lat: number; lng: number }
+      try {
+        pos = await getPosition()
+      } catch (err: any) {
+        setError(
+          err?.code === 1
+            ? 'Has bloqueado la ubicación. Actívala en los ajustes del navegador para esta web y vuelve a pulsar ENTRAR.'
+            : 'No hemos podido obtener tu ubicación. Revisa que el GPS esté activado y vuelve a intentarlo.'
+        )
+        return
+      }
+      const mode: CruisingMode = choice === 'party' ? 'party' : 'individual'
+      await api.activate({
+        nickname: nickname.trim(),
+        ageBand,
+        mode,
+        role: choice === 'party' ? null : choice,
+        description: description.trim(),
+        lat: pos.lat,
+        lng: pos.lng,
+        confirmMale,
+        consentMap,
+      })
+      api.savePrefs({
+        nickname: nickname.trim(),
+        ageBand,
+        role: choice === 'party' ? '' : choice,
+        mode,
+        description: description.trim(),
+      })
+      navigate('/cruising/mapa')
+    } catch (err) {
+      setError(api.errorText(err))
+    } finally {
+      setEntering(false)
+    }
+  }
+
+  const field = 'w-full rounded-lg bg-black/40 border border-yellow-400/70 focus:border-yellow-300 outline-none p-3 text-white placeholder-gray-400'
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
+    <div className="min-h-screen text-white" style={{ backgroundColor: FOREST }}>
       <StaticPageSeo path="/cruising" />
-      <BackNavBar title="Cruising" backTo="/" />
 
-      <div className="max-w-2xl mx-auto px-4 py-6 space-y-8">
-        <header className="text-center">
-          <p className="text-red-500 font-black tracking-widest text-sm">NUEVO</p>
-          <h1 className="text-3xl sm:text-4xl font-black leading-tight mt-1">CRUISING · CONECTA CON HOMBRES CERCA DE TI</h1>
-          <p className="text-gray-300 mt-3">
-            Cruising de Caperucitas.com es un espacio para hombres adultos que quieren descubrir quién está conectado cerca de ellos en ese
-            mismo momento. Funciona con un mapa interactivo, sin fotografías ni chat. Tú decides cuándo aparecer y cuándo desconectarte.
-          </p>
+      <div className="max-w-xl mx-auto px-4 pt-4 pb-10">
+        <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-emerald-200/80 hover:text-white text-sm mb-3">
+          <ArrowLeft className="w-4 h-4" /> Volver
+        </button>
+
+        {/* Cabecera */}
+        <header className="rounded-2xl bg-gray-950/90 border border-emerald-900 px-5 py-6 text-center shadow-xl">
+          <p className="text-2xl font-black tracking-wide">CAPERUCITAS.COM</p>
+          <h1 className="text-4xl font-black text-orange-400 mt-1 tracking-wider">CRUISING</h1>
+          <p className="text-gray-200 mt-3">Encuentros espontáneos. Sin fotos. Sin chat. Sin complicaciones.</p>
+          <span className="inline-block mt-3 rounded-full bg-emerald-800/70 border border-emerald-600 px-3 py-1 text-xs font-bold text-emerald-100">
+            Mayores de 18 años
+          </span>
           {online !== null && online > 0 && (
-            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-green-900/40 border border-green-700 px-4 py-1.5 text-green-300 text-sm font-semibold">
-              <Users className="w-4 h-4" /> {online} {online === 1 ? 'hombre conectado' : 'hombres conectados'} ahora en España
+            <p className="mt-3 text-emerald-300 text-sm font-semibold">
+              {online} {online === 1 ? 'hombre conectado' : 'hombres conectados'} ahora
             </p>
           )}
         </header>
 
-        {enterButton}
-
-        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-gray-400">
-          <a href="#como-funciona" className="hover:text-white underline">Cómo funciona</a>
-          <a href="#privacidad" className="hover:text-white underline">Privacidad</a>
-          <a href="#normas" className="hover:text-white underline">Normas de uso</a>
-          <a href="#seguridad" className="hover:text-white underline">Seguridad</a>
-          <a href="#denunciar" className="hover:text-white underline">Denunciar un problema</a>
-        </nav>
-
-        <section id="como-funciona" className="scroll-mt-20">
-          <h2 className="text-2xl font-black text-orange-400 mb-4">¿Cómo funciona?</h2>
-          <ol className="space-y-3">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="rounded-xl bg-gray-900 border border-gray-800 p-4">
-                <p className="font-bold">
-                  {i + 1}. {s.title}
-                </p>
-                <p className="text-gray-300 text-sm mt-1">{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section>
-          <h2 className="text-2xl font-black text-orange-400 mb-4">¿Qué significan los colores?</h2>
-          <div className="rounded-xl bg-gray-900 border border-gray-800 p-4">
-            <CruisingLegend />
+        {notice && (
+          <div className="mt-4 rounded-xl border border-emerald-500 bg-emerald-950/60 p-3 text-emerald-200 text-sm flex items-center gap-2">
+            <Check className="w-5 h-5 flex-shrink-0" /> {notice}
           </div>
-        </section>
+        )}
+        {activeNick && (
+          <button
+            onClick={() => navigate('/cruising/mapa')}
+            className="mt-4 w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3 font-black"
+          >
+            Ya estás conectado como «{activeNick}» · VOLVER AL MAPA
+          </button>
+        )}
 
-        <section id="privacidad" className="scroll-mt-20">
-          <h2 className="text-2xl font-black text-orange-400 mb-3 flex items-center gap-2">
-            <Lock className="w-6 h-6" /> Privacidad y ubicación
-          </h2>
-          <div className="text-gray-300 space-y-2 text-sm">
-            <p>
-              Tu ubicación visible en el mapa es <strong>aproximada</strong>: la desplazamos unos cientos de metros al azar. No se muestra
-              públicamente tu posición GPS exacta.
-            </p>
-            <p>
-              Si solicitas o recibes una petición para compartir la ubicación exacta, solo se habilitará después de que ambas personas acepten,
-              durante 30 minutos como máximo. Puedes retirarla y desconectarte en cualquier momento.
-            </p>
-            <p>
-              No pedimos fotos, ni nombre real, ni email. Tu fecha de nacimiento solo se usa para comprobar la edad y no se guarda. Al desconectarte
-              borramos tu posición.
-            </p>
-            <p className="text-gray-400">
-              Ten en cuenta que ninguna ubicación aproximada garantiza el anonimato total: si estás mucho tiempo en el mismo sitio, alguien cercano
-              podría deducir la zona. Desconéctate cuando no quieras ser visto.
+        {/* Ficha obligatoria */}
+        <form onSubmit={handleEnter} className="mt-5 rounded-2xl bg-black/30 border-2 border-yellow-400/80 p-4 space-y-4">
+          <div>
+            <label className="block text-yellow-300 text-sm font-black uppercase mb-1.5">Apodo</label>
+            <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={20} placeholder="Ej: Lobo, Discreto…" className={field} />
+          </div>
+
+          <div>
+            <label className="block text-yellow-300 text-sm font-black uppercase mb-1.5">Edad</label>
+            <div className="grid grid-cols-2 gap-2">
+              {(['18-40', '41-99'] as const).map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={() => setAgeBand(b)}
+                  className={`py-3 px-2 rounded-lg font-bold border-2 flex items-center justify-center gap-2 text-sm sm:text-base ${
+                    ageBand === b ? 'bg-yellow-400 border-yellow-400 text-gray-900' : 'bg-black/30 border-yellow-400/40 text-white'
+                  }`}
+                >
+                  <span
+                    className="inline-block w-4 h-4 rounded-full border border-gray-400"
+                    style={{ background: api.AGE_COLORS[b] }}
+                  />
+                  Entre {b.replace('-', ' y ')} años
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-yellow-300 text-sm font-black uppercase mb-1.5">Rol</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {ROLE_CHOICES.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setChoice(r.id)}
+                  className="py-3 rounded-lg font-bold border-2 text-white"
+                  style={
+                    choice === r.id
+                      ? { background: r.color, borderColor: r.color }
+                      : { background: 'rgba(0,0,0,.3)', borderColor: `${r.color}99` }
+                  }
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-yellow-300 text-sm font-black uppercase mb-1.5">Breve descripción</label>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={50}
+              placeholder={choice === 'party' ? 'Ej: Fiesta tranquila, hasta las 2' : 'Ej: Discreto, con sitio'}
+              className={field}
+            />
+            <p className="text-gray-400 text-xs mt-1 flex justify-between">
+              <span>Sin teléfonos, emails ni redes sociales.</span>
+              <span>{description.length}/50</span>
             </p>
           </div>
-        </section>
 
-        <section id="normas" className="scroll-mt-20">
-          <h2 className="text-2xl font-black text-orange-400 mb-3">Normas de uso</h2>
-          <ul className="text-gray-300 text-sm space-y-1.5 list-disc list-inside">
-            <li>Solo para hombres mayores de 18 años.</li>
-            <li>Sin fotos ni chat: no pongas teléfonos, emails, redes sociales ni enlaces en tu apodo o descripción.</li>
-            <li>Las Sex Parties no pueden publicar la dirección exacta. Solo personas adultas y con consentimiento de todos.</li>
-            <li>Prohibida cualquier actividad ilegal, la venta de sustancias y los servicios a cambio de dinero.</li>
-            <li>Quien incumpla las normas será expulsado de Cruising.</li>
-          </ul>
-        </section>
+          <div className="space-y-2.5 text-sm">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" checked={confirmMale} onChange={(e) => setConfirmMale(e.target.checked)} className="mt-1" />
+              <span>Soy un hombre mayor de 18 años y acepto las normas de Cruising.</span>
+            </label>
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" checked={consentMap} onChange={(e) => setConsentMap(e.target.checked)} className="mt-1" />
+              <span>
+                Acepto aparecer en el mapa con una <strong>ubicación aproximada</strong> mientras esté conectado. La exacta solo se comparte si yo
+                lo acepto.
+              </span>
+            </label>
+          </div>
 
-        <section id="seguridad" className="scroll-mt-20">
-          <h2 className="text-2xl font-black text-orange-400 mb-3 flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6" /> Seguridad
-          </h2>
-          <ul className="text-gray-300 text-sm space-y-1.5 list-disc list-inside">
-            <li>No publiques datos personales ni información que permita identificar tu domicilio.</li>
-            <li>No compartas tu ubicación exacta con personas en las que no confíes.</li>
-            <li>Los encuentros deben ser voluntarios y consensuados. Si algo no te cuadra, vete.</li>
-            <li>Queda en sitios donde te sientas seguro y avisa a alguien de confianza.</li>
-            <li>
-              Puedes desconectarte al instante con el botón <strong className="text-red-400">PÁNICO</strong>.
-            </li>
-            <li>Denuncia o bloquea cualquier comportamiento abusivo. En caso de emergencia, llama al 112.</li>
-          </ul>
-        </section>
+          {error && (
+            <div className="rounded-lg border border-red-500 bg-red-950/70 p-3 text-red-200 text-sm flex gap-2">
+              <AlertTriangle className="w-5 h-5 flex-shrink-0" /> {error}
+            </div>
+          )}
 
-        <section id="denunciar" className="scroll-mt-20">
-          <h2 className="text-2xl font-black text-orange-400 mb-3 flex items-center gap-2">
-            <Flag className="w-6 h-6" /> Denunciar un problema
-          </h2>
-          <p className="text-gray-300 text-sm">
-            Dentro del mapa, pulsa el marcador del usuario y elige <strong>Denunciar</strong>. Dejarás de verlo al momento y el equipo de
-            Caperucitas.com revisará el caso. Si es algo grave o urgente, llama al 112.
-          </p>
-        </section>
+          <button
+            type="submit"
+            disabled={entering}
+            className="w-full rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-60 py-5 text-4xl font-black tracking-wider shadow-xl flex items-center justify-center gap-3"
+          >
+            <MapPin className="w-8 h-8" /> {entering ? 'ENTRANDO…' : 'ENTRAR'}
+          </button>
+          <p className="text-center text-gray-300 text-xs">Tu ubicación solo estará disponible mientras estés conectado.</p>
+        </form>
 
-        <section className="rounded-xl bg-gray-900 border border-gray-800 p-4">
-          <h2 className="text-lg font-black text-orange-400 mb-1">Gratuito</h2>
-          <p className="text-gray-300 text-sm">
-            Cruising es gratuito durante su lanzamiento. Caperucitas.com podrá incorporar espacios publicitarios para ayudar a financiar el
-            mantenimiento. No se cobrará ninguna suscripción durante la fase inicial.
-          </p>
-        </section>
+        {/* Aquí irá la información de cómo funciona Cruising (pendiente de que el cliente la envíe) */}
+        <div className="min-h-[120px]" />
 
-        {enterButton}
-
-        <p className="text-center text-gray-500 text-xs flex items-center justify-center gap-1">
-          <AlertTriangle className="w-3.5 h-3.5" /> Al entrar aceptas las <Link to="/normas" className="underline">normas</Link> y la{' '}
-          <Link to="/privacidad" className="underline">política de privacidad</Link> de Caperucitas.com.
+        <p className="text-center text-emerald-200/70 text-xs">
+          <Link to="/normas" className="underline">Normas</Link> · <Link to="/privacidad" className="underline">Privacidad</Link> · En caso de
+          emergencia, llama al 112.
         </p>
       </div>
     </div>

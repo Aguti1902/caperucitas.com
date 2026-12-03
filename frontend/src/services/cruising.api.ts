@@ -59,9 +59,29 @@ export interface CruisingState {
 
 export interface CruisingPrefs {
   nickname: string
+  ageBand: AgeBand | ''
   role: CruisingRole | ''
   mode: CruisingMode
   description: string
+}
+
+/** Aviso que la portada de Cruising muestra tras desconectar (PÁNICO, caducidad…). */
+const NOTICE_KEY = 'cap_cruising_notice'
+export function setNotice(msg: string) {
+  try {
+    sessionStorage.setItem(NOTICE_KEY, msg)
+  } catch {
+    /* ignorar */
+  }
+}
+export function takeNotice(): string {
+  try {
+    const m = sessionStorage.getItem(NOTICE_KEY) || ''
+    sessionStorage.removeItem(NOTICE_KEY)
+    return m
+  } catch {
+    return ''
+  }
 }
 
 function safeGet(key: string): string | null {
@@ -99,7 +119,7 @@ export const isSessionLost = (err: any) => err?.response?.status === 401
 
 export async function activate(body: {
   nickname: string
-  birthDate: string
+  ageBand: AgeBand
   mode: CruisingMode
   role: CruisingRole | null
   description: string

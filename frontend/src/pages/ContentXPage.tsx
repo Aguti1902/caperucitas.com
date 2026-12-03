@@ -4,13 +4,18 @@ import { Crown, MapPin, Phone, MessageCircle, Plus } from 'lucide-react'
 import BackNavBar from '@/components/common/BackNavBar'
 import StaticPageSeo from '@/components/common/StaticPageSeo'
 import { useAuthStore } from '@/store/authStore'
-import { listContentProfiles, type ContentCategory, type ContentProfileCard } from '@/services/content.api'
+import {
+  listContentProfiles,
+  CONTENT_CATEGORIES,
+  categoryInfo,
+  type ContentCategory,
+  type ContentProfileCard,
+} from '@/services/content.api'
 import { getWhatsAppLink } from '@/utils/phoneUtils'
 
 const FILTERS: { id: 'todos' | ContentCategory; label: string }[] = [
   { id: 'todos', label: 'TODOS' },
-  { id: 'hetero', label: 'HÉTEROS' },
-  { id: 'gay', label: 'GAYS' },
+  ...CONTENT_CATEGORIES.map((c) => ({ id: c.id, label: c.label })),
 ]
 
 export default function ContentXPage() {
@@ -44,7 +49,7 @@ export default function ContentXPage() {
         {/* Cabecera + filtro */}
         <div className="rounded-xl border-2 border-white/80 bg-black px-4 py-3 flex flex-wrap items-center justify-between gap-3 mb-4">
           <h1 className="text-white font-black text-xl sm:text-2xl tracking-tight uppercase">Venta de contenidos X.</h1>
-          <div className="flex items-center gap-1 text-lg sm:text-xl font-bold">
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-lg sm:text-xl font-bold">
             {FILTERS.map((f, i) => (
               <span key={f.id} className="flex items-center gap-1">
                 {i > 0 && <span className="text-gray-500">/</span>}
@@ -91,11 +96,9 @@ export default function ContentXPage() {
                   <Link to={`/contenido-x/${p.id}`} className="relative block aspect-[3/4] bg-gray-800">
                     {p.photo && <img src={p.photo} alt={p.alias} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
                     <span
-                      className={`absolute top-2 left-2 text-[10px] font-black px-2 py-0.5 rounded-full text-white ${
-                        p.category === 'gay' ? 'bg-green-600' : 'bg-pink-600'
-                      }`}
+                      className={`absolute top-2 left-2 text-[10px] font-black px-2 py-0.5 rounded-full text-white ${categoryInfo(p.category).color}`}
                     >
-                      {p.category === 'gay' ? 'Gay' : 'Hetero'}
+                      {categoryInfo(p.category).badge}
                     </span>
                     {p.isPremium && (
                       <span className="absolute top-2 right-2 bg-amber-500 text-gray-900 rounded-full p-1">

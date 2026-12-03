@@ -1,6 +1,14 @@
 import { api } from '@/services/api'
 
-export type ContentCategory = 'hetero' | 'gay'
+export type ContentCategory = 'hetero' | 'gay' | 'chica' | 'chico'
+
+export const CONTENT_CATEGORIES: { id: ContentCategory; label: string; desc: string; badge: string; color: string }[] = [
+  { id: 'hetero', label: 'HÉTEROS', desc: 'Parejas heterosexuales', badge: 'Hetero', color: 'bg-pink-600' },
+  { id: 'gay', label: 'GAYS', desc: 'Parejas gays', badge: 'Gay', color: 'bg-green-600' },
+  { id: 'chica', label: 'CHICAS', desc: 'Chica sola', badge: 'Chica', color: 'bg-rose-500' },
+  { id: 'chico', label: 'CHICOS', desc: 'Chico solo', badge: 'Chico', color: 'bg-blue-600' },
+]
+export const categoryInfo = (c: string) => CONTENT_CATEGORIES.find((x) => x.id === c) || CONTENT_CATEGORIES[0]
 
 export interface ContentProfileCard {
   id: string

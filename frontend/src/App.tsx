@@ -27,6 +27,7 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const CruisingInfoPage = lazy(() => import('./pages/CruisingInfoPage'))
 const CruisingMapPage = lazy(() => import('./pages/CruisingMapPage'))
 const AdminCruisingPage = lazy(() => import('./pages/AdminCruisingPage'))
+const VentaContenidosInfoPage = lazy(() => import('./pages/VentaContenidosInfoPage'))
 const ContentXPage = lazy(() => import('./pages/ContentXPage'))
 const ContentXDetailPage = lazy(() => import('./pages/ContentXDetailPage'))
 const ContentXEditPage = lazy(() => import('./pages/ContentXEditPage'))
@@ -117,6 +118,8 @@ function App() {
           <Route path="/cruising" element={<CruisingInfoPage />} />
           <Route path="/cruising/como-funciona" element={<CruisingInfoPage />} />
           <Route path="/cruising/mapa" element={<CruisingMapPage />} />
+          <Route path="/venta-de-contenidos-x" element={<VentaContenidosInfoPage />} />
+          <Route path="/vente-de-contenidos-x" element={<Navigate to="/venta-de-contenidos-x" replace />} />
           <Route path="/contenido-x" element={<ContentXPage />} />
           <Route path="/contenido-x/:id" element={<ContentXDetailPage />} />
           <Route path="/blog" element={<BlogIndexPage />} />

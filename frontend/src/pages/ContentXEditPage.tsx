@@ -10,6 +10,7 @@ import {
   uploadMyContentPhoto,
   deleteMyContentPhoto,
   setMyContentCover,
+  CONTENT_CATEGORIES,
   type ContentCategory,
   type MyContentProfile,
 } from '@/services/content.api'
@@ -76,7 +77,7 @@ export default function ContentXEditPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!category) return setError('Elige la categoría: Hetero o Gay.')
+    if (!category) return setError('Elige la categoría.')
     if (!confirmAdult) return setError('Debes confirmar que eres mayor de edad y que el contenido es tuyo.')
     setIsSaving(true)
     try {
@@ -232,16 +233,17 @@ export default function ContentXEditPage() {
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">Categoría *</label>
             <div className="grid grid-cols-2 gap-3">
-              {(['hetero', 'gay'] as const).map((c) => (
+              {CONTENT_CATEGORIES.map((c) => (
                 <button
-                  key={c}
+                  key={c.id}
                   type="button"
-                  onClick={() => setCategory(c)}
-                  className={`py-3 rounded-lg font-black uppercase border ${
-                    category === c ? 'bg-red-600 border-red-500 text-white' : 'bg-gray-900 border-gray-700 text-gray-200 hover:border-gray-500'
+                  onClick={() => setCategory(c.id)}
+                  className={`py-3 px-2 rounded-lg border text-center ${
+                    category === c.id ? 'bg-red-600 border-red-500 text-white' : 'bg-gray-900 border-gray-700 text-gray-200 hover:border-gray-500'
                   }`}
                 >
-                  {c === 'hetero' ? 'Hetero' : 'Gay'}
+                  <span className="block font-black uppercase">{c.label}</span>
+                  <span className={`block text-xs mt-0.5 ${category === c.id ? 'text-white/90' : 'text-gray-400'}`}>{c.desc}</span>
                 </button>
               ))}
             </div>

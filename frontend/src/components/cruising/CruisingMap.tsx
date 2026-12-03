@@ -45,9 +45,11 @@ interface Props {
   radiusKm: number
   markers: CruisingMarker[]
   onSelect: (id: string) => void
+  /** Cambia este número para volver a centrar el mapa en mi posición */
+  recenterSignal?: number
 }
 
-export default function CruisingMap({ myPosition, radiusKm, markers, onSelect }: Props) {
+export default function CruisingMap({ myPosition, radiusKm, markers, onSelect, recenterSignal = 0 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const clusterRef = useRef<L.MarkerClusterGroup | null>(null)
@@ -81,7 +83,7 @@ export default function CruisingMap({ myPosition, radiusKm, markers, onSelect }:
       iconCreateFunction: (c) =>
         L.divIcon({
           className: 'cruising-cluster',
-          html: `<div style="width:40px;height:40px;border-radius:9999px;background:rgba(225,29,72,.9);border:3px solid #fff;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-family:sans-serif">${c.getChildCount()}</div>`,
+          html: `<div style="width:40px;height:40px;border-radius:12px;background:rgba(22,163,74,.9);border:3px solid #dcfce7;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-family:sans-serif">+${c.getChildCount()}</div>`,
           iconSize: [40, 40],
         }),
     })
@@ -116,7 +118,7 @@ export default function CruisingMap({ myPosition, radiusKm, markers, onSelect }:
         .addTo(map)
       radiusRef.current = L.circle(ll, {
         radius: radiusKm * 1000,
-        color: '#e11d48',
+        color: '#22c55e',
         weight: 1,
         opacity: 0.5,
         fillOpacity: 0.03,
@@ -131,6 +133,12 @@ export default function CruisingMap({ myPosition, radiusKm, markers, onSelect }:
       centeredRef.current = true
     }
   }, [myPosition, radiusKm])
+
+  // Volver a centrar al pulsar el botón
+  useEffect(() => {
+    if (!recenterSignal || !mapRef.current || !meRef.current) return
+    mapRef.current.setView(meRef.current.getLatLng(), Math.max(mapRef.current.getZoom(), 13))
+  }, [recenterSignal])
 
   // Marcadores de los demás
   useEffect(() => {

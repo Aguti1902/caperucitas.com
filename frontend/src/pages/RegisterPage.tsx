@@ -19,12 +19,12 @@ import ComparteYGanaPromo, {
 // const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || '...'
 
 
-const GENDER_OPTIONS = [
-  { id: 'chica', label: '👩 Chica', desc: 'Perfil femenino' },
-  { id: 'chico', label: '👨 Chico', desc: 'Perfil masculino' },
+const GENDER_OPTIONS: { id: string; label: string; desc: string; hint?: string }[] = [
+  { id: 'chica', label: '👩 Chica', desc: 'Perfil femenino', hint: 'Chica busca chico' },
+  { id: 'chico', label: '👨 Chico', desc: 'Perfil masculino', hint: 'Chico busca chica' },
   { id: 'trans', label: '🏳️‍⚧️ Trans', desc: 'Perfil trans' },
   { id: 'casa', label: '🏠 Piso / Plaza', desc: 'Perfil de local, piso o plaza' },
-  { id: 'gay', label: '🌈 Gay', desc: 'Perfil gay' },
+  { id: 'gay', label: '🌈 Gay', desc: 'Perfil gay', hint: 'Chico busca chico' },
   { id: 'masajes', label: '💆 Masajes', desc: 'Servicios de masajes' },
 ]
 
@@ -135,6 +135,9 @@ export default function RegisterPage() {
             <p className="text-gray-300 text-center font-medium">
               ¿Qué tipo de perfil quieres publicar?
             </p>
+            <p className="text-yellow-300 text-center text-sm font-semibold -mt-2">
+              Elige lo que eres <span className="underline">tú</span>, no lo que buscas. Ejemplo: si eres chica y buscas chicos, elige «Chica».
+            </p>
             <div className="grid grid-cols-2 gap-3">
               {GENDER_OPTIONS.map((opt) => (
                 <button
@@ -145,6 +148,7 @@ export default function RegisterPage() {
                   <div className="text-2xl mb-2">{opt.label.split(' ')[0]}</div>
                   <div className="text-white font-semibold text-sm">{opt.label.split(' ').slice(1).join(' ')}</div>
                   <div className="text-gray-400 text-xs mt-1">{opt.desc}</div>
+                  {opt.hint && <div className="text-yellow-300 text-xs font-black mt-0.5">{opt.hint}</div>}
                 </button>
               ))}
             </div>

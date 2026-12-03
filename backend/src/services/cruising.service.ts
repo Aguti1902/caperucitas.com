@@ -109,20 +109,6 @@ function cleanText(value: unknown, max: number, field: string, required: boolean
   return s;
 }
 
-function ageFromBirthDate(raw: unknown): number {
-  const s = typeof raw === 'string' ? raw : '';
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) throw new CruisingError('Indica tu fecha de nacimiento.');
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const birth = new Date(Date.UTC(y, mo - 1, d));
-  if (Number.isNaN(birth.getTime()) || birth.getUTCMonth() !== mo - 1) throw new CruisingError('Fecha de nacimiento no válida.');
-  const now = new Date();
-  let age = now.getUTCFullYear() - y;
-  if (now.getUTCMonth() < mo - 1 || (now.getUTCMonth() === mo - 1 && now.getUTCDate() < d)) age--;
-  if (age > 99 || age < 0) throw new CruisingError('Fecha de nacimiento no válida.');
-  return age;
-}
-
 // ---------- acceso a datos ----------
 
 type SessionRow = {
@@ -216,7 +202,7 @@ export async function expireCruising(): Promise<void> {
 export interface ActivateInput {
   token?: string;
   nickname: unknown;
-  birthDate: unknown;
+  ageBand: unknown;
   mode: unknown;
   role: unknown;
   description: unknown;
@@ -231,9 +217,8 @@ export async function activate(input: ActivateInput, ip: string | undefined) {
   if (input.confirmMale !== true) throw new CruisingError('Cruising es solo para hombres mayores de 18 años.');
   if (input.consentMap !== true) throw new CruisingError('Debes aceptar aparecer en el mapa para continuar.');
 
-  const age = ageFromBirthDate(input.birthDate);
-  if (age < 18) throw new CruisingError('Cruising es solo para mayores de 18 años.', 403);
-  const ageBand = age <= 40 ? '18-40' : '41-99';
+  const ageBand = input.ageBand === '18-40' || input.ageBand === '41-99' ? input.ageBand : null;
+  if (!ageBand) throw new CruisingError('Elige tu edad: entre 18 y 40 o entre 41 y 99 años.');
 
   const mode = input.mode === 'party' ? 'party' : 'individual';
   const role = mode === 'party' ? null : ['activo', 'pasivo', 'versatil'].includes(String(input.role)) ? String(input.role) : null;
@@ -241,7 +226,7 @@ export async function activate(input: ActivateInput, ip: string | undefined) {
 
   const nickname = cleanText(input.nickname, 20, 'El apodo', true)!;
   if (nickname.length < 2) throw new CruisingError('El apodo debe tener al menos 2 caracteres.');
-  const description = cleanText(input.description, 50, 'La descripción', mode === 'party');
+  const description = cleanText(input.description, 50, 'La descripción', true);
 
   if (!isValidCoord(input.lat, input.lng)) throw new CruisingError('Necesitamos tu ubicación para mostrarte el mapa.');
   const lat = input.lat as number;
@@ -320,15 +305,17 @@ export async function sync(token: unknown, lat: unknown, lng: unknown, skipRateL
     myLng = lng as number;
   }
   const { approxLat, approxLng } = approxOf(myLat, myLng, me.offset_lat, me.offset_lng);
+  // La activación no cuenta para el límite de 3 s (el mapa consulta justo después de entrar)
   await prisma.$executeRawUnsafe(
     `UPDATE cruising_sessions SET lat = $2, lng = $3, approx_lat = $4, approx_lng = $5,
-       last_heartbeat = NOW(), last_sync = NOW()
+       last_heartbeat = NOW(), last_sync = CASE WHEN $6 THEN last_sync ELSE NOW() END
      WHERE token_hash = $1 AND status = 'active'`,
     me.token_hash,
     myLat,
     myLng,
     approxLat,
-    approxLng
+    approxLng,
+    skipRateLimit
   );
 
   // Candidatos en un cuadrado de ~20 km y después filtro exacto por distancia

@@ -15,7 +15,8 @@ import { ensureContentProfileSchema } from '../utils/content-profile-migrate.uti
 import { saveMediaBuffer, mediaPublicUrl, deleteMediaByUrl } from '../services/media-asset.service';
 
 const MAX_PHOTOS = 7;
-const CATEGORIES = ['hetero', 'gay'] as const;
+// hetero: parejas heterosexuales · gay: parejas gays · chica: chica sola · chico: chico solo
+const CATEGORIES = ['hetero', 'gay', 'chica', 'chico'] as const;
 const LANGUAGES = ['Español', 'Inglés', 'Catalán', 'Francés', 'Alemán', 'Italiano', 'Portugués', 'Árabe', 'Ruso'];
 
 export const contentPhotoUpload = multer({
@@ -162,7 +163,7 @@ export async function saveMyContentProfile(req: AuthRequest, res: Response) {
       return res.status(400).json({ error: 'La edad debe estar entre 18 y 99 años.' });
     }
     if (!(CATEGORIES as readonly string[]).includes(category)) {
-      return res.status(400).json({ error: 'Elige la categoría: Hetero o Gay.' });
+      return res.status(400).json({ error: 'Elige la categoría: Héteros, Gays, Chica o Chico.' });
     }
     if (b.confirmAdult !== true) {
       return res.status(400).json({ error: 'Debes confirmar que eres mayor de edad y que el contenido es tuyo.' });

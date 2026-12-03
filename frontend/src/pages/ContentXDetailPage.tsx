@@ -4,7 +4,7 @@ import { Crown, MapPin, Phone, MessageCircle, ExternalLink, Languages } from 'lu
 import BackNavBar from '@/components/common/BackNavBar'
 import SeoHead from '@/components/common/SeoHead'
 import GuestMessageModal from '@/components/common/GuestMessageModal'
-import { getContentProfile, type ContentProfileDetail } from '@/services/content.api'
+import { getContentProfile, categoryInfo, type ContentProfileDetail } from '@/services/content.api'
 import { getWhatsAppLink } from '@/utils/phoneUtils'
 import { shouldShowMessageButton } from '@/utils/contactUtils'
 
@@ -55,7 +55,8 @@ export default function ContentXDetailPage() {
     )
   }
 
-  const kind = profile.category === 'gay' ? 'gay' : 'hetero'
+  const cat = categoryInfo(profile.category)
+  const kind = cat.desc.toLowerCase()
   const waHref = profile.whatsapp
     ? getWhatsAppLink(
         profile.whatsapp,
@@ -105,9 +106,7 @@ export default function ContentXDetailPage() {
               )}
             </h1>
             <div className="flex flex-wrap gap-3 text-sm text-gray-400 mt-1">
-              <span className={`font-bold ${kind === 'gay' ? 'text-green-400' : 'text-pink-400'}`}>
-                Contenido {kind === 'gay' ? 'gay' : 'hetero'}
-              </span>
+              <span className="font-bold text-pink-300">Contenido X · {cat.desc}</span>
               {profile.city && (
                 <span className="flex items-center gap-1">
                   <MapPin className="w-4 h-4" /> {profile.city}

@@ -50,6 +50,9 @@ const GENDER_FILTERS = [
   { id: 'casa', label: 'Pisos/Plazas' },
 ]
 
+/** Búsquedas rápidas por palabra (solo en Escorts). `stem` sin tildes para encontrar habitación/habitaciones. */
+const QUICK_KEYWORDS = [{ id: 'habitaciones', label: 'HABITACIONES', stem: 'habitac' }]
+
 /** En Sexo gratis no se muestran Trans / Masajes / Casas-Pisos */
 const SEXO_GRATIS_HIDDEN_GENDERS = new Set(['trans', 'masajes', 'casa'])
 
@@ -390,6 +393,8 @@ export default function IndexPage() {
     )
   }
   const [searchQuery, setSearchQuery] = useState(() => savedBrowse?.searchQuery || '')
+  // Botones de búsqueda rápida por palabra (solo Escorts), sin crear categorías nuevas
+  const [quickKeyword, setQuickKeyword] = useState<string>('')
   const [minAge, setMinAge] = useState(() => savedBrowse?.minAge || '')
   const [maxAge, setMaxAge] = useState(() => savedBrowse?.maxAge || '')
   const [showAgeFilter, setShowAgeFilter] = useState(false)
@@ -697,6 +702,15 @@ export default function IndexPage() {
 
   const filteredProfiles = profiles.filter((p) => {
     if (searchQuery && !p.title?.toLowerCase().includes(searchQuery.toLowerCase())) return false
+    if (quickKeyword && selectedSection === 'escort') {
+      const norm = (t: unknown) =>
+        String(t || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+      const stem = QUICK_KEYWORDS.find((k) => k.id === quickKeyword)?.stem || quickKeyword
+      if (!norm(p.title).includes(stem) && !norm((p as any).aboutMe).includes(stem)) return false
+    }
     if (minAge && p.age < parseInt(minAge)) return false
     if (maxAge && p.age > parseInt(maxAge)) return false
     if (maxDistance && userLocation && p.latitude != null && p.longitude != null) {
@@ -990,6 +1004,16 @@ export default function IndexPage() {
               <Info className="w-4 h-4" />
             </button>
           </div>
+          {selectedSection === 'sexo_gratis' && (
+            <div className="max-w-7xl mx-auto mt-2">
+              <Link
+                to="/cruising"
+                className="flex items-center justify-center gap-2 w-full rounded-lg bg-[#1f4d2b] hover:bg-[#26603a] border border-emerald-400/60 text-white font-black text-sm sm:text-base py-2.5 tracking-wide transition-colors"
+              >
+                <MapPin className="w-4 h-4" /> ENTRA EN LA ZONA CRUISING GAY
+              </Link>
+            </div>
+          )}
         </div>
       </header>
 
@@ -1381,6 +1405,19 @@ export default function IndexPage() {
                 {f.label}
               </button>
             ))}
+            {selectedSection === 'escort' &&
+              QUICK_KEYWORDS.map((k) => (
+                <button
+                  key={k.id}
+                  onClick={() => setQuickKeyword((cur) => (cur === k.id ? '' : k.id))}
+                  className={`flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-black transition-colors bg-yellow-400 text-gray-900 hover:bg-yellow-300 ${
+                    quickKeyword === k.id ? 'ring-2 ring-white' : ''
+                  }`}
+                  aria-pressed={quickKeyword === k.id}
+                >
+                  {k.label}
+                </button>
+              ))}
           </div>
         </div>
       </div>
