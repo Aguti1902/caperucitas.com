@@ -30,6 +30,7 @@ import { resolveCityFromCoords } from '@/utils/geoCityRedirect'
 import SexoGratisInfoModal from '@/components/common/SexoGratisInfoModal'
 import { getWhatsAppLink } from '@/utils/phoneUtils'
 import { shouldShowMessageButton } from '@/utils/contactUtils'
+import ShareWhatsAppBanner from '@/components/common/ShareWhatsAppBanner'
 
 const GENDER_LABELS: Record<string, { label: string; color: string }> = {
   chica: { label: 'Chica', color: 'bg-pink-600' },
@@ -1003,6 +1004,9 @@ export default function IndexPage() {
             >
               <Info className="w-4 h-4" />
             </button>
+          </div>
+          <div className="max-w-7xl mx-auto mt-2">
+            <ShareWhatsAppBanner />
           </div>
           {selectedSection === 'sexo_gratis' && (
             <div className="max-w-7xl mx-auto mt-2">
