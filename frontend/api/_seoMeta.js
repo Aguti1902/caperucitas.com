@@ -9,7 +9,7 @@ const CATEGORIES = {
   gays: { label: 'Gays', gender: 'gay' },
   trans: { label: 'Trans', gender: 'trans' },
   masajes: { label: 'Masajes', gender: 'masajes' },
-  casas: { label: 'Pisos/Plazas', gender: 'casa' },
+  casas: { label: 'Habitaciones', gender: 'casa' },
 }
 
 function slugToName(slug) {

@@ -7,7 +7,7 @@ export default function InfoVisitantesPage() {
       title="Caperucitas.com: encuentra perfiles cerca de ti"
       description="Descubre Caperucitas.com: busca escorts y perfiles de sexo gratis cerca de ti, utiliza filtros por edad y distancia, y contacta directamente."
       canonicalPath="/como-funciona-caperucitas-y-sus-ventajas"
-      keywords="perfiles cerca de ti, buscar escorts por ubicación, perfiles de sexo gratis, anuncios de escorts, buscar personas por distancia, perfiles en línea, contactos por ciudad, chat para conocer gente, alquiler de habitaciones y plazas"
+      keywords="perfiles cerca de ti, buscar escorts por ubicación, perfiles de sexo gratis, anuncios de escorts, buscar personas por distancia, perfiles en línea, contactos por ciudad, chat para conocer gente, alquiler de habitaciones"
     >
       <div className="space-y-2 text-center sm:text-left">
         <p className="text-pink-400 text-sm font-bold uppercase tracking-wide">+ Info visitantes</p>
@@ -77,7 +77,7 @@ export default function InfoVisitantesPage() {
             personas gais y personas trans, entre otras opciones.
           </li>
           <li>
-            <strong className="text-white">Categorías:</strong> escorts, masajes, pisos y plazas, y
+            <strong className="text-white">Categorías:</strong> escorts, masajes, habitaciones y
             otras categorías publicadas.
           </li>
           <li>
@@ -126,11 +126,11 @@ export default function InfoVisitantesPage() {
         </p>
       </InfoSection>
 
-      <InfoSection title="🏠 Habitaciones, pisos/plazas y publicistas" accent="pink">
+      <InfoSection title="🏠 Habitaciones y publicistas" accent="pink">
         <p>
-          En pisos y plazas puedes encontrar habitaciones en alquiler y espacios que buscan
-          profesionales. También puedes buscar publicistas que ofrezcan servicios de publicación o
-          gestión publicitaria.
+          En Habitaciones puedes encontrar habitaciones en alquiler para trabajar por tu cuenta.
+          También puedes encontrar publicistas que ofrecen servicios de publicación o gestión de
+          anuncios.
         </p>
       </InfoSection>
 

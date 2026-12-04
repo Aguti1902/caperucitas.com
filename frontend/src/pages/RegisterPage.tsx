@@ -23,7 +23,7 @@ const GENDER_OPTIONS: { id: string; label: string; desc: string; hint?: string }
   { id: 'chica', label: '👩 Chica', desc: 'Perfil femenino', hint: 'Chica busca chico' },
   { id: 'chico', label: '👨 Chico', desc: 'Perfil masculino', hint: 'Chico busca chica' },
   { id: 'trans', label: '🏳️‍⚧️ Trans', desc: 'Perfil trans' },
-  { id: 'casa', label: '🏠 Piso / Plaza', desc: 'Perfil de local, piso o plaza' },
+  { id: 'casa', label: '🏠 Habitaciones', desc: 'Alquiler de habitaciones' },
   { id: 'gay', label: '🌈 Gay', desc: 'Perfil gay', hint: 'Chico busca chico' },
   { id: 'masajes', label: '💆 Masajes', desc: 'Servicios de masajes' },
 ]

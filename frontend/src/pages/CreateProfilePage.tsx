@@ -15,7 +15,7 @@ const GENDER_OPTIONS = [
   { id: 'chica', label: '👩 Chica', color: 'bg-pink-500' },
   { id: 'chico', label: '👨 Chico', color: 'bg-blue-500' },
   { id: 'trans', label: '🏳️‍⚧️ Trans', color: 'bg-purple-500' },
-  { id: 'casa', label: '🏠 Piso / Plaza', color: 'bg-orange-500' },
+  { id: 'casa', label: '🏠 Habitaciones', color: 'bg-orange-500' },
   { id: 'gay', label: '🌈 Gay', color: 'bg-green-500' },
   { id: 'masajes', label: '💆 Masajes', color: 'bg-teal-500' },
 ]

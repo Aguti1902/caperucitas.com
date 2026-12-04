@@ -80,13 +80,22 @@ export default function LandingPage() {
               </Link>
             ))}
           </nav>
-          <Link
-            to="/venta-de-contenidos-x"
-            className="flex items-center justify-center gap-1 rounded-md py-2 text-[10px] sm:text-xs font-black uppercase leading-none tracking-tight whitespace-nowrap bg-violet-300 hover:bg-violet-200 text-violet-950 transition-colors"
-          >
-            <Info className="w-3.5 h-3.5 flex-shrink-0" />
-            <span>Venta de contenidos</span>
-          </Link>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Link
+              to="/publicistas-escorts"
+              className="flex items-center justify-center gap-1 rounded-md py-2 text-[10px] sm:text-xs font-black uppercase leading-none tracking-tight whitespace-nowrap bg-yellow-400 hover:bg-yellow-300 text-gray-900 transition-colors"
+            >
+              <Info className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Publicistas</span>
+            </Link>
+            <Link
+              to="/venta-de-contenidos-x"
+              className="flex items-center justify-center gap-1 rounded-md py-2 text-[10px] sm:text-xs font-black uppercase leading-none tracking-tight whitespace-nowrap bg-violet-300 hover:bg-violet-200 text-violet-950 transition-colors"
+            >
+              <Info className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>Venta de contenidos</span>
+            </Link>
+          </div>
         </div>
       </header>
       {/* Hueco del mismo alto que la cabecera fija */}

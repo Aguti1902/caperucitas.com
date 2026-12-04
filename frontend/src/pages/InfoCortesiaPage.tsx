@@ -13,6 +13,13 @@ export default function InfoCortesiaPage() {
       canonicalPath="/cortesia"
       keywords="perfil de cortesía, perfil gratuito escorts, gestionar anuncio, caperucitas cortesia"
     >
+      <Link
+        to="/publicistas-escorts"
+        className="mb-6 flex items-center justify-center gap-2 w-full rounded-xl bg-yellow-400 hover:bg-yellow-300 text-gray-900 font-black py-3 px-4 text-center uppercase"
+      >
+        ℹ️ Más información para publicistas
+      </Link>
+
       <div className="space-y-3 text-center sm:text-left">
         <p className="text-amber-400 text-sm font-bold uppercase tracking-wide">
           🎁 Perfil de cortesía
