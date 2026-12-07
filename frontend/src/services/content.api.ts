@@ -58,7 +58,7 @@ export async function getContentProfile(id: string): Promise<ContentProfileDetai
   return data.profile
 }
 
-export async function getMyContentProfile(): Promise<{ profile: MyContentProfile | null; isPremium: boolean }> {
+export async function getMyContentProfile(): Promise<{ profile: MyContentProfile | null; isPremium: boolean; hasMainProfile: boolean }> {
   const { data } = await api.get('/content-profiles/me')
   return data
 }

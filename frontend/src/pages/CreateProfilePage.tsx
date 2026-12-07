@@ -10,12 +10,13 @@ import ContactPhoneFields from '@/components/common/ContactPhoneFields'
 import { detectLocation } from '@/utils/geolocation'
 import CitySelector from '@/components/common/CitySelector'
 import BackNavBar from '@/components/common/BackNavBar'
+import { getMyContentProfile } from '@/services/content.api'
 
 const GENDER_OPTIONS = [
   { id: 'chica', label: '👩 Chica', color: 'bg-pink-500' },
   { id: 'chico', label: '👨 Chico', color: 'bg-blue-500' },
   { id: 'trans', label: '🏳️‍⚧️ Trans', color: 'bg-purple-500' },
-  { id: 'casa', label: '🏠 Habitaciones', color: 'bg-orange-500' },
+  { id: 'casa', label: '🏠 Habitaciones / Publicistas', color: 'bg-orange-500' },
   { id: 'gay', label: '🌈 Gay', color: 'bg-green-500' },
   { id: 'masajes', label: '💆 Masajes', color: 'bg-teal-500' },
 ]
@@ -60,11 +61,25 @@ export default function CreateProfilePage() {
 
   useEffect(() => {
     const savedGender = localStorage.getItem('userGender')
+    // Si al registrarse eligió «Venta de contenidos X», va directo a ese perfil
+    if (savedGender === 'contenido_x') {
+      localStorage.removeItem('userGender')
+      navigate('/mi-contenido-x', { replace: true })
+      return
+    }
     if (savedGender) {
       setFormData(prev => ({ ...prev, gender: savedGender }))
       localStorage.removeItem('userGender')
     }
     // No detectar ubicación por defecto: solo al pulsar el botón o elegir ciudad manualmente
+  }, [])
+
+  // Si ya tiene perfil de Venta de contenidos (y aún no el principal), se lo recordamos
+  const [hasContentProfile, setHasContentProfile] = useState(false)
+  useEffect(() => {
+    getMyContentProfile()
+      .then((r) => setHasContentProfile(Boolean(r.profile)))
+      .catch(() => {})
   }, [])
 
   const handleDetectLocation = async () => {
@@ -282,6 +297,17 @@ export default function CreateProfilePage() {
             )}
           </div>
 
+          {hasContentProfile && (
+            <button
+              type="button"
+              onClick={() => navigate('/mi-contenido-x')}
+              className="w-full rounded-xl border-2 border-white/80 bg-gray-900 hover:bg-gray-800 p-3 text-left"
+            >
+              <span className="block text-white font-black text-sm">🎬 Ya tienes tu perfil de Venta de contenidos X</span>
+              <span className="block text-gray-400 text-xs">Pulsa aquí para gestionarlo. Este formulario es para crear, además, un perfil de escort o sexo gratis.</span>
+            </button>
+          )}
+
           {/* Categoría */}
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -309,6 +335,16 @@ export default function CreateProfilePage() {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => navigate('/mi-contenido-x')}
+              className="mt-3 w-full rounded-xl bg-white hover:bg-gray-100 text-gray-900 py-3 px-4 text-center"
+            >
+              <span className="block font-black">🎬 VENTA DE CONTENIDOS X</span>
+              <span className="block text-xs font-semibold text-gray-600">
+                Perfil adicional gratuito con tu cuenta. Puedes crear solo este, o los dos.
+              </span>
+            </button>
           </div>
 
           <Input

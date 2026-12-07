@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Check, MapPin } from 'lucide-react'
 import StaticPageSeo from '@/components/common/StaticPageSeo'
+import CruisingStartingBlock from '@/components/cruising/CruisingStartingBlock'
 import * as api from '@/services/cruising.api'
 import type { AgeBand, CruisingMode, CruisingRole } from '@/services/cruising.api'
 
@@ -111,14 +112,20 @@ export default function CruisingInfoPage() {
       <StaticPageSeo path="/cruising" />
 
       <div className="max-w-xl mx-auto px-4 pt-4 pb-10">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-emerald-200/80 hover:text-white text-sm mb-3">
-          <ArrowLeft className="w-4 h-4" /> Volver
-        </button>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-emerald-200/80 hover:text-white text-sm">
+            <ArrowLeft className="w-4 h-4" /> Volver
+          </button>
+          <Link to="/cruising/info" className="text-sm font-black text-orange-300 hover:text-orange-200">
+            + INFO CRUISING
+          </Link>
+        </div>
 
         {/* Cabecera */}
         <header className="rounded-2xl bg-gray-950/90 border border-emerald-900 px-5 py-6 text-center shadow-xl">
           <p className="text-2xl font-black tracking-wide">CAPERUCITAS.COM</p>
           <h1 className="text-4xl font-black text-orange-400 mt-1 tracking-wider">CRUISING</h1>
+          <p className="text-emerald-200 font-bold mt-1">Encuentros entre hombres gays al aire libre</p>
           <p className="text-gray-200 mt-3">Encuentros espontáneos. Sin fotos. Sin chat. Sin complicaciones.</p>
           <span className="inline-block mt-3 rounded-full bg-emerald-800/70 border border-emerald-600 px-3 py-1 text-xs font-bold text-emerald-100">
             Mayores de 18 años
@@ -239,8 +246,23 @@ export default function CruisingInfoPage() {
           <p className="text-center text-gray-300 text-xs">Tu ubicación solo estará disponible mientras estés conectado.</p>
         </form>
 
-        {/* Aquí irá la información de cómo funciona Cruising (pendiente de que el cliente la envíe) */}
-        <div className="min-h-[120px]" />
+        <div className="mt-6">
+          <CruisingStartingBlock />
+        </div>
+
+        {/* Acceso al resto de la web (aquí no se ve la cabecera de Caperucitas.com) */}
+        <section className="mt-6 rounded-2xl overflow-hidden border border-red-800/70 bg-gradient-to-br from-gray-950 to-red-950/80 p-5 text-center space-y-3">
+          <p className="text-lg font-black">🌹 ¡Descubre todo lo que te ofrece Caperucitas.com!</p>
+          <p className="text-gray-300 text-sm">
+            Perfiles de chicas y chicos cerca de ti, chat gratis para conocer gente, sexo gratis y muchas más posibilidades.
+          </p>
+          <Link to="/" className="block w-full rounded-xl bg-red-600 hover:bg-red-500 py-3.5 font-black text-lg">
+            ¡ENTRA YA!
+          </Link>
+          <p className="text-gray-400 text-xs">Conoce gente, conecta y disfruta.</p>
+        </section>
+
+        <div className="h-6" />
 
         <p className="text-center text-emerald-200/70 text-xs">
           <Link to="/normas" className="underline">Normas</Link> · <Link to="/privacidad" className="underline">Privacidad</Link> · En caso de

@@ -1,7 +1,8 @@
 /**
  * Venta de contenido X: segundo perfil (opcional) de cada usuario.
- * - Un usuario solo puede tener uno, ligado a su perfil principal.
- * - El PREMIUM es el del perfil principal (no se paga dos veces).
+ * - Un usuario solo puede tener uno. Puede tenerlo SIN perfil principal (solo venta de contenidos).
+ * - El PREMIUM es el del perfil principal (no se paga dos veces); sin perfil principal,
+ *   cuenta la promoción vigente o la suscripción de la cuenta.
  * - Teléfono/WhatsApp solo se muestran en público si el usuario es PREMIUM,
  *   igual que en el perfil principal.
  */
@@ -49,8 +50,25 @@ async function loadMainProfiles(ids: string[]): Promise<Map<string, MainProfile>
   return new Map(rows.map((r) => [r.id, r]));
 }
 
-function toPublic(cp: any, main: MainProfile | undefined, full = false) {
-  const isPremium = main ? isListingPremium(main as any) : false;
+type UserInfo = { id: string; subscription: { isActive: boolean | null } | null };
+
+async function loadUsers(ids: string[]): Promise<Map<string, UserInfo>> {
+  if (ids.length === 0) return new Map();
+  const rows = (await prisma.user.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, subscription: { select: { isActive: true } } } as any,
+  })) as unknown as UserInfo[];
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+function premiumFor(main: MainProfile | undefined, user: UserInfo | undefined): boolean {
+  if (main) return isListingPremium(main as any);
+  // Sin perfil principal: promoción vigente o suscripción de la cuenta
+  return isListingPremium({ profileType: 'escort', premiumUntil: null, user: user ? { subscription: user.subscription } : null });
+}
+
+function toPublic(cp: any, main: MainProfile | undefined, full = false, user?: UserInfo) {
+  const isPremium = premiumFor(main, user);
   const base = {
     id: cp.id,
     profileId: cp.profileId, // para «Mensaje»: llega a la bandeja del perfil principal
@@ -60,7 +78,7 @@ function toPublic(cp: any, main: MainProfile | undefined, full = false) {
     city: cp.city,
     photo: cp.photos?.[0] || null,
     isPremium,
-    acceptMessages: true,
+    acceptMessages: Boolean(cp.profileId && main), // «Mensaje» llega al buzón del perfil principal
     phone: isPremium ? cp.phone || null : null,
     whatsapp: isPremium ? cp.whatsapp || null : null,
     aboutMe: full ? cp.aboutMe : (cp.aboutMe || '').slice(0, 140),
@@ -108,10 +126,11 @@ export async function listContentProfiles(req: Request, res: Response) {
     if ((CATEGORIES as readonly string[]).includes(category)) where.category = category;
 
     const rows = await prisma.contentProfile.findMany({ where, orderBy: { updatedAt: 'desc' }, take: 300 });
-    const mains = await loadMainProfiles(rows.map((r) => r.profileId));
+    const mains = await loadMainProfiles(rows.map((r) => r.profileId).filter(Boolean) as string[]);
+    const users = await loadUsers(rows.map((r) => r.userId));
     const list = rows
-      .filter((r) => mains.has(r.profileId)) // si se borró la cuenta principal, no se muestra
-      .map((r) => toPublic(r, mains.get(r.profileId)));
+      .filter((r) => users.has(r.userId)) // si se borró la cuenta, no se muestra
+      .map((r) => toPublic(r, r.profileId ? mains.get(r.profileId) : undefined, false, users.get(r.userId)));
     list.sort((a, b) => Number(b.isPremium) - Number(a.isPremium));
     res.json({ profiles: list });
   } catch (err) {
@@ -126,9 +145,10 @@ export async function getContentProfile(req: Request, res: Response) {
     await ensureContentProfileSchema();
     const cp = await prisma.contentProfile.findUnique({ where: { id: req.params.id } });
     if (!cp || cp.isPaused) return res.status(404).json({ error: 'Perfil no encontrado' });
-    const mains = await loadMainProfiles([cp.profileId]);
-    if (!mains.has(cp.profileId)) return res.status(404).json({ error: 'Perfil no encontrado' });
-    res.json({ profile: toPublic(cp, mains.get(cp.profileId), true) });
+    const users = await loadUsers([cp.userId]);
+    if (!users.has(cp.userId)) return res.status(404).json({ error: 'Perfil no encontrado' });
+    const mains = await loadMainProfiles(cp.profileId ? [cp.profileId] : []);
+    res.json({ profile: toPublic(cp, cp.profileId ? mains.get(cp.profileId) : undefined, true, users.get(cp.userId)) });
   } catch (err) {
     console.error('Error detalle contenido X:', err);
     res.status(500).json({ error: 'No se pudo cargar el perfil' });
@@ -139,10 +159,18 @@ export async function getContentProfile(req: Request, res: Response) {
 export async function getMyContentProfile(req: AuthRequest, res: Response) {
   try {
     await ensureContentProfileSchema();
-    const cp = await prisma.contentProfile.findUnique({ where: { userId: req.userId! } });
-    const mains = await loadMainProfiles([req.profileId!]);
-    const main = mains.get(req.profileId!);
-    res.json({ profile: cp, isPremium: main ? isListingPremium(main as any) : false });
+    let cp = await prisma.contentProfile.findUnique({ where: { userId: req.userId! } });
+    // Si creó el perfil principal después, enlazarlo (para compartir PREMIUM y recibir mensajes)
+    if (cp && !cp.profileId && req.profileId) {
+      cp = await prisma.contentProfile.update({ where: { id: cp.id }, data: { profileId: req.profileId } });
+    }
+    const mains = await loadMainProfiles(req.profileId ? [req.profileId] : []);
+    const users = await loadUsers([req.userId!]);
+    res.json({
+      profile: cp,
+      hasMainProfile: Boolean(req.profileId),
+      isPremium: premiumFor(req.profileId ? mains.get(req.profileId) : undefined, users.get(req.userId!)),
+    });
   } catch (err) {
     console.error('Error mi contenido X:', err);
     res.status(500).json({ error: 'No se pudo cargar tu perfil de contenido' });
@@ -188,9 +216,12 @@ export async function saveMyContentProfile(req: AuthRequest, res: Response) {
 
     const existing = await prisma.contentProfile.findUnique({ where: { userId: req.userId! } });
     const saved = existing
-      ? await prisma.contentProfile.update({ where: { id: existing.id }, data })
+      ? await prisma.contentProfile.update({
+          where: { id: existing.id },
+          data: { ...data, ...(req.profileId && !existing.profileId ? { profileId: req.profileId } : {}) },
+        })
       : await prisma.contentProfile.create({
-          data: { id: randomUUID(), userId: req.userId!, profileId: req.profileId!, ...data },
+          data: { id: randomUUID(), userId: req.userId!, profileId: req.profileId ?? null, ...data },
         });
 
     res.json({ profile: saved });
@@ -226,6 +257,7 @@ export async function uploadMyContentPhoto(req: AuthRequest, res: Response) {
 
     const cp = await prisma.contentProfile.findUnique({ where: { userId: req.userId! } });
     if (!cp) return res.status(400).json({ error: 'Guarda primero los datos de tu perfil de contenido' });
+    if (file.size === 0) return res.status(400).json({ error: 'La foto está vacía' });
     if ((cp.photos || []).length >= MAX_PHOTOS) {
       return res.status(400).json({ error: `Has llegado al máximo de ${MAX_PHOTOS} fotos` });
     }

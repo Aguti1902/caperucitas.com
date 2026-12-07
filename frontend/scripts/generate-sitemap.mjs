@@ -53,6 +53,7 @@ const staticPages = [
   { loc: '/roam', priority: '0.5', changefreq: 'monthly' },
   { loc: '/contenido-x', priority: '0.7', changefreq: 'daily' },
   { loc: '/cruising', priority: '0.8', changefreq: 'weekly' },
+  { loc: '/cruising/info', priority: '0.7', changefreq: 'monthly' },
   { loc: '/register', priority: '0.6', changefreq: 'monthly' },
   { loc: '/normas', priority: '0.4', changefreq: 'monthly' },
   { loc: '/privacidad', priority: '0.3', changefreq: 'yearly' },

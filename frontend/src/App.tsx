@@ -25,6 +25,7 @@ const EmailSentPage = lazy(() => import('./pages/EmailSentPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const CruisingInfoPage = lazy(() => import('./pages/CruisingInfoPage'))
+const CruisingMoreInfoPage = lazy(() => import('./pages/CruisingMoreInfoPage'))
 const CruisingMapPage = lazy(() => import('./pages/CruisingMapPage'))
 const AdminCruisingPage = lazy(() => import('./pages/AdminCruisingPage'))
 const VentaContenidosInfoPage = lazy(() => import('./pages/VentaContenidosInfoPage'))
@@ -116,9 +117,14 @@ function App() {
           <Route path="/sexo-gratis/:citySlug" element={<IndexPage />} />
           <Route path="/ciudades" element={<CitiesDirectoryPage />} />
           <Route path="/cruising" element={<CruisingInfoPage />} />
-          <Route path="/cruising/como-funciona" element={<CruisingInfoPage />} />
+          <Route path="/cruising/como-funciona" element={<CruisingMoreInfoPage />} />
+          <Route path="/cruising/info" element={<CruisingMoreInfoPage />} />
           <Route path="/cruising/mapa" element={<CruisingMapPage />} />
           <Route path="/venta-de-contenidos-x" element={<VentaContenidosInfoPage />} />
+          <Route
+            path="/mi-contenido-x"
+            element={isAuthenticated ? <ContentXEditPage /> : <Navigate to="/login" />}
+          />
           <Route path="/vente-de-contenidos-x" element={<Navigate to="/venta-de-contenidos-x" replace />} />
           <Route path="/contenido-x" element={<ContentXPage />} />
           <Route path="/contenido-x/:id" element={<ContentXDetailPage />} />

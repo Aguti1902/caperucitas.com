@@ -437,3 +437,8 @@ a {
   user-select: text !important;
 }
 
+
+/* Cruising: mapa de OpenStreetMap en modo oscuro */
+.leaflet-tile-pane .cruising-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);
+}

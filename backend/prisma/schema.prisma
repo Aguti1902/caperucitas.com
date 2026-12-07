@@ -483,7 +483,7 @@ model TelegramPost {
 model ContentProfile {
   id        String   @id @default(uuid())
   userId    String   @unique
-  profileId String   @unique // perfil principal (escort o sexo gratis)
+  profileId String?  @unique // perfil principal (escort o sexo gratis), opcional: se puede tener solo el de contenido
   alias     String
   age       Int
   category  String // 'hetero' | 'gay'

@@ -51,6 +51,22 @@ const GENDER_FILTERS = [
   { id: 'casa', label: 'Habitaciones' },
 ]
 
+/**
+ * Búsquedas rápidas por palabra (solo en Escorts): no son categorías, filtran el listado
+ * como si se escribiera la palabra en el buscador. `stem` va sin tildes.
+ */
+const QUICK_KEYWORDS: { id: string; label: string; stem: string }[] = [
+  { id: 'publicistas', label: 'PUBLICISTAS', stem: 'publicist' },
+  { id: 'publicidad', label: 'PUBLICIDAD', stem: 'publicidad' },
+  { id: 'habitaciones', label: 'SOLO HABITACIONES', stem: 'habitac' },
+]
+
+const normalizeText = (t: unknown) =>
+  String(t || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+
 /** En Sexo gratis no se muestran Trans / Masajes / Habitaciones */
 const SEXO_GRATIS_HIDDEN_GENDERS = new Set(['trans', 'masajes', 'casa'])
 
@@ -391,6 +407,7 @@ export default function IndexPage() {
     )
   }
   const [searchQuery, setSearchQuery] = useState(() => savedBrowse?.searchQuery || '')
+  const [quickKeyword, setQuickKeyword] = useState<string>('')
   const [minAge, setMinAge] = useState(() => savedBrowse?.minAge || '')
   const [maxAge, setMaxAge] = useState(() => savedBrowse?.maxAge || '')
   const [showAgeFilter, setShowAgeFilter] = useState(false)
@@ -698,6 +715,10 @@ export default function IndexPage() {
 
   const filteredProfiles = profiles.filter((p) => {
     if (searchQuery && !p.title?.toLowerCase().includes(searchQuery.toLowerCase())) return false
+    if (quickKeyword && selectedSection === 'escort') {
+      const stem = QUICK_KEYWORDS.find((k) => k.id === quickKeyword)?.stem || quickKeyword
+      if (!normalizeText(p.title).includes(stem) && !normalizeText((p as any).aboutMe).includes(stem)) return false
+    }
     if (minAge && p.age < parseInt(minAge)) return false
     if (maxAge && p.age > parseInt(maxAge)) return false
     if (maxDistance && userLocation && p.latitude != null && p.longitude != null) {
@@ -903,7 +924,7 @@ export default function IndexPage() {
                   title="Salir"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span className="hidden sm:inline">Salir</span>
+                  <span className="text-xs sm:text-sm">Salir</span>
                 </button>
                 {hasProfile && (
                   <button
@@ -912,7 +933,7 @@ export default function IndexPage() {
                     title="Buzón"
                   >
                     <Mail className="w-4 h-4" />
-                    <span className="hidden sm:inline">Buzón</span>
+                    <span className="text-xs sm:text-sm">Buzón</span>
                     {unreadMessagesCount > 0 && (
                       <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
                         {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
@@ -1395,6 +1416,19 @@ export default function IndexPage() {
                 {f.label}
               </button>
             ))}
+            {selectedSection === 'escort' &&
+              QUICK_KEYWORDS.map((k) => (
+                <button
+                  key={k.id}
+                  onClick={() => setQuickKeyword((cur) => (cur === k.id ? '' : k.id))}
+                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-black transition-colors bg-yellow-400 text-gray-900 hover:bg-yellow-300 ${
+                    quickKeyword === k.id ? 'ring-2 ring-white' : ''
+                  }`}
+                  aria-pressed={quickKeyword === k.id}
+                >
+                  {k.label}
+                </button>
+              ))}
           </div>
         </div>
       </div>

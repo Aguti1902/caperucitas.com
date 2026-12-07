@@ -42,6 +42,9 @@ export default function ContentXEditPage() {
   const [city, setCity] = useState('')
   const [languages, setLanguages] = useState<string[]>(['Español'])
   const [confirmAdult, setConfirmAdult] = useState(false)
+  const [hasMainProfile, setHasMainProfile] = useState(true)
+  // Fotos elegidas antes de publicar (se suben al pulsar «Publicar perfil»)
+  const [pendingPhotos, setPendingPhotos] = useState<{ file: File; url: string }[]>([])
 
   const fill = (p: MyContentProfile) => {
     setProfile(p)
@@ -60,8 +63,9 @@ export default function ContentXEditPage() {
 
   useEffect(() => {
     getMyContentProfile()
-      .then(({ profile: p, isPremium: prem }) => {
+      .then(({ profile: p, isPremium: prem, hasMainProfile: hasMain }) => {
         setIsPremium(prem)
+        setHasMainProfile(hasMain !== false)
         if (p) fill(p)
       })
       .catch((err) => setError(errMsg(err, 'No se pudo cargar tu perfil de contenido')))
@@ -74,11 +78,30 @@ export default function ContentXEditPage() {
     setTimeout(() => setSuccess(''), 3000)
   }
 
+  useEffect(() => () => pendingPhotos.forEach((p) => URL.revokeObjectURL(p.url)), [pendingPhotos])
+
+  const totalPhotos = (profile?.photos.length || 0) + pendingPhotos.length
+
+  const addPendingPhotos = (files: FileList | null) => {
+    if (!files) return
+    setError('')
+    const room = MAX_PHOTOS - totalPhotos
+    const valid = Array.from(files)
+      .filter((f) => ['image/jpeg', 'image/png', 'image/webp'].includes(f.type) && f.size <= 5 * 1024 * 1024)
+      .slice(0, Math.max(0, room))
+    if (valid.length < files.length) setError('Algunas fotos no se han añadido: deben ser JPG, PNG o WEBP de máximo 5 MB (y 7 fotos como mucho).')
+    setPendingPhotos((cur) => [...cur, ...valid.map((file) => ({ file, url: URL.createObjectURL(file) }))])
+  }
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     if (!category) return setError('Elige la categoría.')
-    if (!confirmAdult) return setError('Debes confirmar que eres mayor de edad y que el contenido es tuyo.')
+    if (!alias.trim()) return setError('Pon tu nombre o alias.')
+    const ageNum = Number(age)
+    if (!Number.isInteger(ageNum) || ageNum < 18 || ageNum > 99) return setError('La edad debe estar entre 18 y 99 años.')
+    if (totalPhotos === 0) return setError('Añade al menos una foto antes de publicar.')
+    if (!confirmAdult) return setError('Marca la casilla para confirmar que eres mayor de edad y que el contenido es tuyo.')
     setIsSaving(true)
     try {
       const saved = await saveMyContentProfile({
@@ -95,17 +118,24 @@ export default function ContentXEditPage() {
         confirmAdult,
       })
       const isNew = !profile
-      fill(saved)
-      flash(isNew ? 'Perfil guardado. Ahora añade al menos una foto para que aparezca.' : 'Cambios guardados.')
+      let current = saved
+      // Subir las fotos elegidas
+      for (const p of pendingPhotos) {
+        current = await uploadMyContentPhoto(p.file)
+      }
+      setPendingPhotos([])
+      fill(current)
+      flash(isNew ? '¡Perfil publicado! Ya aparece en Venta de contenidos X.' : 'Cambios guardados.')
     } catch (err) {
-      setError(errMsg(err, 'No se pudo guardar'))
+      setError(errMsg(err, 'No se pudo guardar. Revisa los datos e inténtalo de nuevo.'))
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleUpload = async (files: FileList | null) => {
-    if (!files || !profile) return
+    if (!files) return
+    if (!profile) return addPendingPhotos(files)
     setError('')
     setIsUploading(true)
     try {
@@ -162,7 +192,7 @@ export default function ContentXEditPage() {
 
   return (
     <div className="min-h-screen bg-gray-950">
-      <BackNavBar title="Mi perfil de contenido X" backTo="/app/edit-profile" />
+      <BackNavBar title="Mi perfil de contenido X" backTo={hasMainProfile ? '/app/edit-profile' : '/'} />
       <div className="max-w-2xl mx-auto px-4 py-4 pb-24 space-y-5">
         {profile && (
           <div
@@ -215,12 +245,12 @@ export default function ContentXEditPage() {
             <Crown className="w-3.5 h-3.5 text-amber-400" />
             {isPremium
               ? 'Tu PREMIUM también se aplica a este perfil: no pagas dos veces.'
-              : 'Si activas PREMIUM en tu perfil principal, también se aplica a este.'}
+              : hasMainProfile
+                ? 'Si activas PREMIUM en tu perfil principal, también se aplica a este.'
+                : 'Perfil gratuito con tu cuenta. Si más adelante creas otro perfil, compartirán el PREMIUM.'}
           </p>
         </div>
 
-        {error && <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded-lg text-sm">{error}</div>}
-        {success && <div className="bg-green-500/10 border border-green-600 text-green-300 px-4 py-3 rounded-lg text-sm">{success}</div>}
 
         <form onSubmit={handleSave} className="space-y-5">
           <div>
@@ -323,6 +353,65 @@ export default function ContentXEditPage() {
             </div>
           </div>
 
+          {/* Fotos: se eligen aquí, antes de publicar */}
+          <div className="rounded-xl border border-gray-700 bg-gray-900/60 p-4">
+            <p className="text-white font-semibold text-sm mb-1">
+              📷 Fotos <span className="text-red-400">*</span> (obligatoria al menos 1, hasta {MAX_PHOTOS})
+            </p>
+            <p className="text-gray-500 text-xs mb-3">La primera foto es la que aparece en el listado.</p>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-3">
+              {(profile?.photos || []).map((url, i) => (
+                <div key={url} className="relative aspect-square rounded-lg overflow-hidden bg-gray-800">
+                  <img src={url} alt="" className="w-full h-full object-cover" />
+                  {i === 0 && <span className="absolute top-1 left-1 bg-red-600 text-white text-[10px] font-bold px-1.5 rounded">Principal</span>}
+                  <div className="absolute bottom-1 right-1 flex gap-1">
+                    {i > 0 && (
+                      <button type="button" onClick={() => handleCover(url)} title="Poner como principal" className="bg-black/70 text-yellow-300 p-1 rounded">
+                        <Star className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button type="button" onClick={() => handleDeletePhoto(url)} title="Borrar" className="bg-black/70 text-red-400 p-1 rounded">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {pendingPhotos.map((p, i) => (
+                <div key={p.url} className="relative aspect-square rounded-lg overflow-hidden bg-gray-800 ring-2 ring-yellow-400/70">
+                  <img src={p.url} alt="" className="w-full h-full object-cover" />
+                  {!profile?.photos.length && i === 0 && (
+                    <span className="absolute top-1 left-1 bg-red-600 text-white text-[10px] font-bold px-1.5 rounded">Principal</span>
+                  )}
+                  <span className="absolute bottom-1 left-1 bg-black/70 text-yellow-300 text-[10px] font-bold px-1.5 rounded">Sin publicar</span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingPhotos((cur) => cur.filter((x) => x.url !== p.url))}
+                    title="Quitar"
+                    className="absolute bottom-1 right-1 bg-black/70 text-red-400 p-1 rounded"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            {totalPhotos < MAX_PHOTOS && (
+              <label className={`w-full flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-bold py-3 rounded-xl cursor-pointer ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                <Camera className="w-5 h-5" /> {isUploading ? 'Subiendo…' : '+ Añadir fotos'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    if (profile) handleUpload(e.target.files)
+                    else addPendingPhotos(e.target.files)
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+            )}
+          </div>
+
           <div className="rounded-xl border border-gray-700 bg-gray-900/60 p-4 text-xs text-gray-400 space-y-1">
             <p className="text-white font-semibold text-sm mb-1">📋 Normas importantes</p>
             <p>• Solo mayores de 18 años. No se permiten fotos ni contenido de menores.</p>
@@ -339,61 +428,20 @@ export default function ContentXEditPage() {
             ⚠️ Si publicas un perfil falso con fotos y/o el teléfono de otra persona sin su consentimiento, puedes enfrentarte a delitos como suplantación, difamación o acoso, con multas e incluso consecuencias penales.
           </div>
 
+          {error && (
+            <div className="bg-red-500/10 border border-red-500 text-red-300 px-4 py-3 rounded-lg text-sm font-semibold">⚠️ {error}</div>
+          )}
+          {success && <div className="bg-green-500/10 border border-green-600 text-green-300 px-4 py-3 rounded-lg text-sm">✓ {success}</div>}
+
           <button
             type="submit"
             disabled={isSaving}
             className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold py-4 rounded-xl"
           >
-            {isSaving ? 'Guardando…' : profile ? 'Guardar cambios' : 'Publicar perfil'}
+            {isSaving ? (pendingPhotos.length ? 'Publicando y subiendo fotos…' : 'Guardando…') : profile ? 'Guardar cambios' : 'Publicar perfil'}
           </button>
         </form>
 
-        {/* Fotos (después de guardar los datos) */}
-        <div className="rounded-xl border border-gray-700 bg-gray-900/60 p-4">
-          <p className="text-white font-semibold text-sm mb-1">
-            📷 Fotos <span className="text-red-400">*</span> (obligatoria al menos 1, hasta {MAX_PHOTOS})
-          </p>
-          {!profile ? (
-            <p className="text-gray-400 text-xs">Publica primero tu perfil y después podrás añadir las fotos.</p>
-          ) : (
-            <>
-              <p className="text-gray-500 text-xs mb-3">La primera foto es la que aparece en el listado.</p>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-3">
-                {profile.photos.map((url, i) => (
-                  <div key={url} className="relative aspect-square rounded-lg overflow-hidden bg-gray-800">
-                    <img src={url} alt="" className="w-full h-full object-cover" />
-                    {i === 0 && <span className="absolute top-1 left-1 bg-red-600 text-white text-[10px] font-bold px-1.5 rounded">Principal</span>}
-                    <div className="absolute bottom-1 right-1 flex gap-1">
-                      {i > 0 && (
-                        <button type="button" onClick={() => handleCover(url)} title="Poner como principal" className="bg-black/70 text-yellow-300 p-1 rounded">
-                          <Star className="w-4 h-4" />
-                        </button>
-                      )}
-                      <button type="button" onClick={() => handleDeletePhoto(url)} title="Borrar" className="bg-black/70 text-red-400 p-1 rounded">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {profile.photos.length < MAX_PHOTOS && (
-                <label className={`w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl cursor-pointer ${isUploading ? 'opacity-50 pointer-events-none' : ''}`}>
-                  <Camera className="w-5 h-5" /> {isUploading ? 'Subiendo…' : '+ Añadir fotos'}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      handleUpload(e.target.files)
-                      e.target.value = ''
-                    }}
-                  />
-                </label>
-              )}
-            </>
-          )}
-        </div>
       </div>
     </div>
   )

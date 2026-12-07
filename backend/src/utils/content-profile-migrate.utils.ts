@@ -9,7 +9,7 @@ export async function ensureContentProfileSchema(): Promise<void> {
     CREATE TABLE IF NOT EXISTS content_profiles (
       id TEXT PRIMARY KEY,
       "userId" TEXT NOT NULL,
-      "profileId" TEXT NOT NULL,
+      "profileId" TEXT,
       alias TEXT NOT NULL,
       age INTEGER NOT NULL,
       category TEXT NOT NULL,
@@ -35,5 +35,7 @@ export async function ensureContentProfileSchema(): Promise<void> {
   await prisma.$executeRawUnsafe(
     `CREATE INDEX IF NOT EXISTS "content_profiles_category_isPaused_idx" ON content_profiles(category, "isPaused");`
   );
+  // Permite tener solo el perfil de contenido, sin perfil principal (no borra nada)
+  await prisma.$executeRawUnsafe(`ALTER TABLE content_profiles ALTER COLUMN "profileId" DROP NOT NULL;`);
   ready = true;
 }

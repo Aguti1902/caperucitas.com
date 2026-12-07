@@ -23,7 +23,7 @@ const GENDER_OPTIONS: { id: string; label: string; desc: string; hint?: string }
   { id: 'chica', label: '👩 Chica', desc: 'Perfil femenino', hint: 'Chica busca chico' },
   { id: 'chico', label: '👨 Chico', desc: 'Perfil masculino', hint: 'Chico busca chica' },
   { id: 'trans', label: '🏳️‍⚧️ Trans', desc: 'Perfil trans' },
-  { id: 'casa', label: '🏠 Habitaciones', desc: 'Alquiler de habitaciones' },
+  { id: 'casa', label: '🏠 Habitaciones / Publicistas', desc: 'Alquiler de habitaciones', hint: 'Publicistas' },
   { id: 'gay', label: '🌈 Gay', desc: 'Perfil gay', hint: 'Chico busca chico' },
   { id: 'masajes', label: '💆 Masajes', desc: 'Servicios de masajes' },
 ]
@@ -153,6 +153,18 @@ export default function RegisterPage() {
               ))}
             </div>
 
+            <button
+              onClick={() => handleGenderSelect('contenido_x')}
+              className="w-full bg-white hover:bg-gray-100 rounded-xl p-4 text-center transition-all"
+            >
+              <div className="text-gray-900 font-black">🎬 VENTA DE CONTENIDOS X</div>
+              <div className="text-gray-600 text-xs font-semibold mt-0.5">Vídeos, fotos, videollamadas, OnlyFans…</div>
+            </button>
+            <p className="text-gray-300 text-xs text-center -mt-2">
+              Elige una categoría principal. La opción de Venta de contenidos es adicional y puedes añadirla gratis junto con una segunda categoría.
+              Al completar uno de los perfiles, podrás elegir una categoría, Venta de contenidos o ambas opciones. ¡Tú decides!
+            </p>
+
             {/* Ya tengo cuenta */}
             <div className="bg-gray-900 border border-gray-700 rounded-xl p-4 text-center space-y-2">
               <p className="text-gray-300 text-sm font-medium">¿Ya tienes cuenta?</p>
@@ -183,7 +195,7 @@ export default function RegisterPage() {
               <div>
                 <span className="text-gray-400 text-xs">Categoría:</span>
                 <p className="text-white font-semibold">
-                  {GENDER_OPTIONS.find(o => o.id === selectedGender)?.label}
+                  {selectedGender === 'contenido_x' ? '🎬 Venta de contenidos X' : GENDER_OPTIONS.find(o => o.id === selectedGender)?.label}
                 </p>
               </div>
               <button

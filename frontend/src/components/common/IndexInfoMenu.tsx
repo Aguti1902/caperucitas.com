@@ -43,6 +43,16 @@ export const INDEX_INFO_LINKS = [
     accent: 'border-emerald-600/50 hover:border-emerald-500',
   },
   {
+    to: '/cruising/info',
+    emoji: '🐺',
+    title: 'Cruising gay — encuentros al aire libre',
+    subtitle: 'Mapa de chicos conectados cerca de ti',
+    body:
+      'Sin fotos, sin chats interminables y sin complicaciones. Descubre cómo funciona nuestra nueva zona de cruising gay.',
+    cta: '+ Info Cruising',
+    accent: 'border-emerald-600/50 hover:border-emerald-500',
+  },
+  {
     to: '/info-chat',
     emoji: '💬',
     title: 'ⓘ Chat — conoce gente nueva',

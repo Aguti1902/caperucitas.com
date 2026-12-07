@@ -46,19 +46,20 @@ export default function DashboardLayout() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => navigate('/app/edit-profile')}
-              className="flex items-center gap-1.5 text-gray-300 hover:text-white transition-colors text-sm"
+              className="flex items-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-xs font-black transition-colors"
               title="Editar mi perfil"
             >
-              <User className="w-5 h-5" />
-              <span className="hidden sm:inline text-xs font-medium">Mi Perfil</span>
+              <User className="w-4 h-4" />
+              <span>Mi perfil</span>
             </button>
 
             <button
               onClick={() => setShowLogoutModal(true)}
-              className="text-gray-300 hover:text-red-400 transition-colors"
+              className="flex items-center gap-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 hover:text-red-300 px-3 py-1.5 text-xs font-bold transition-colors"
               title="Cerrar sesión"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="w-4 h-4" />
+              <span>Salir</span>
             </button>
           </div>
         </div>

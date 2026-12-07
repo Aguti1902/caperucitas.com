@@ -71,7 +71,7 @@ export default function ContentXPage() {
 
         <button
           type="button"
-          onClick={() => navigate(isAuthenticated ? '/app/contenido-x' : '/register')}
+          onClick={() => navigate(isAuthenticated ? '/mi-contenido-x' : '/register')}
           className="w-full mb-6 flex items-center justify-center gap-2 bg-white hover:bg-gray-100 text-gray-900 font-black py-3 rounded-xl"
         >
           <Plus className="w-5 h-5" /> Publica tu perfil de venta de contenido

@@ -122,6 +122,33 @@ export default function InfoSexoGratisPage() {
         </p>
       </InfoSection>
 
+      <InfoSection title="🐺 ¿Qué es el cruising? ¿Te acuerdas de aquella época?" accent="emerald">
+        <p className="font-semibold text-white">¡Queremos recuperar su esencia! 🔥</p>
+        <p>
+          Descubre <strong className="text-white">CAPERUCITAS - CRUISING</strong> y conoce una nueva forma de encontrar chicos sin
+          complicaciones: un mapa de chicos conectados cerca de ti, sin fotos y sin chats interminables. 📍
+        </p>
+        <p className="font-black text-emerald-300">¡El cruising no debe desaparecer! 💚</p>
+        <div className="pt-1">
+          <InfoCta label="¡Descubre cómo funciona! 🐺" to="/cruising/info" variant="emerald" />
+        </div>
+      </InfoSection>
+
+      <InfoSection title="💬 ¡Entra en el Chat Gratis de Caperucitas!" accent="pink">
+        <p>
+          ¿Te apetece pasar un rato entretenido, divertido y conocer gente nueva? 😄 Entra en nuestro chat gratuito, charla, comparte risas,
+          rompe el hielo y déjate sorprender. 🎉
+        </p>
+        <p>
+          Nunca sabes quién puede estar al otro lado… 👀 Una conversación puede convertirse en una bonita amistad o, quién sabe, ¡quizás en una
+          cita especial! 💘
+        </p>
+        <p className="font-semibold text-white">¡No te quedes con las ganas! Entra ya y descubre todo lo que puede surgir. ✨</p>
+        <div className="pt-1">
+          <InfoCta label="Más info del chat 💬" to="/info-chat" />
+        </div>
+      </InfoSection>
+
       <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
         <InfoCta label="Publicar perfil gratis" to="/register" variant="emerald" />
         <button

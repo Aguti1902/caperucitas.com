@@ -71,10 +71,12 @@ export default function CruisingMap({ myPosition, radiusKm, markers, onSelect, r
       maxZoom: 17, // sin zoom extremo: las posiciones son aproximadas
     })
     L.control.zoom({ position: 'topright' }).addTo(map)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      subdomains: 'abcd',
+    // Mapa gratuito de OpenStreetMap (con su atribución obligatoria). Se oscurece con un filtro CSS
+    // (clase cruising-tiles en index.css) para que combine con el diseño.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
       maxZoom: 19,
+      className: 'cruising-tiles',
     }).addTo(map)
     const cluster = L.markerClusterGroup({
       showCoverageOnHover: false,

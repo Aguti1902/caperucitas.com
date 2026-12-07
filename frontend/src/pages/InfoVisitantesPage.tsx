@@ -134,6 +134,19 @@ export default function InfoVisitantesPage() {
         </p>
       </InfoSection>
 
+      <InfoSection title="🐺 Descubre la nueva sección de cruising gay" accent="emerald">
+        <p>
+          ¿Quieres conocer el mundo del cruising de Caperucitas? 🗺️ Entra en nuestra nueva sección y descubre cómo funciona, explora los
+          espacios disponibles y conoce a otros usuarios interesados en esta forma de conocer gente. 👀
+        </p>
+        <p>
+          Una manera sencilla de informarte, conectar con personas afines y descubrir nuevas posibilidades de encuentro. 🔥
+        </p>
+        <div className="pt-1">
+          <InfoCta label="+ Info Cruising 🐺" to="/cruising/info" variant="emerald" />
+        </div>
+      </InfoSection>
+
       <InfoSection title="💬 Entra en el chat y empieza a conversar" accent="emerald">
         <p>
           ¿Te apetece conocer gente sin búsquedas interminables? Dispones de un chat en el que los
