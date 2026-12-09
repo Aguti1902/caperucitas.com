@@ -3,6 +3,24 @@ import prisma from '../lib/prisma'
 import { ensureMediaAssetsSchema } from '../utils/media-assets-migrate.utils'
 import { isHeic, toBrowserFriendlyImage } from '../utils/heic.utils'
 
+/**
+ * Tras convertir una foto, cambia su dirección (añade ?v=jpg) en los perfiles que la usan.
+ * Así los navegadores que guardaron la versión HEIC (que no se veía) piden la nueva.
+ */
+export async function bustPhotoUrls(mediaId: string): Promise<void> {
+  const suffix = `/api/media/${mediaId}`
+  await prisma.$executeRawUnsafe(
+    `UPDATE "Photo" SET url = url || '?v=jpg' WHERE url LIKE '%' || $1`,
+    suffix
+  )
+  await prisma.$executeRawUnsafe(
+    `UPDATE content_profiles
+     SET photos = ARRAY(SELECT CASE WHEN p LIKE '%' || $1 THEN p || '?v=jpg' ELSE p END FROM unnest(photos) AS p)
+     WHERE EXISTS (SELECT 1 FROM unnest(photos) AS p WHERE p LIKE '%' || $1)`,
+    suffix
+  ).catch(() => {})
+}
+
 /** Si la foto guardada es HEIC, la convierte a JPG, la guarda así y devuelve la versión buena. */
 async function fixHeicIfNeeded(
   where: { column: 'id' | 'publicId'; value: string },
@@ -19,6 +37,7 @@ async function fixHeicIfNeeded(
       fixed.buffer,
       where.value
     )
+    if (where.column === 'id') await bustPhotoUrls(where.value).catch(() => {})
     return { mimeType: fixed.mimeType, data: fixed.buffer }
   } catch (err) {
     console.warn('⚠️ No se pudo convertir HEIC al servir:', (err as any)?.message)

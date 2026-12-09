@@ -593,6 +593,15 @@ async function bootstrap() {
     console.warn('⚠️ Telegram schema al arrancar:', err?.message);
   }
 
+  // Fotos HEIC del perfil «Gohez» ya convertidas a JPG el 09/12/2026: cambiar su dirección
+  // para que los navegadores que guardaron la versión vieja descarguen la buena (no se repite).
+  try {
+    const { bustPhotoUrls } = await import('./controllers/media.controller');
+    for (const id of ['69308b82-6490-4fba-a3d6-b8e3f83dcd5a', '22884f26-09f5-4b20-a6aa-bfb2a30415ae']) await bustPhotoUrls(id);
+  } catch (err: any) {
+    console.warn('⚠️ Ajuste de fotos HEIC:', err?.message);
+  }
+
   try {
     const { ensureCruisingSchema } = await import('./utils/cruising-migrate.utils');
     await ensureCruisingSchema();
