@@ -1,3 +1,4 @@
+import { toBrowserFriendlyImage } from '../utils/heic.utils'
 import { randomUUID } from 'crypto'
 import fs from 'fs'
 import type { Request } from 'express'
@@ -17,6 +18,13 @@ export async function saveMediaBuffer(opts: {
 }): Promise<{ id: string }> {
   await ensureMediaAssetsSchema()
   const id = randomUUID()
+  // Fotos del iPhone (HEIC) -> JPG para que se vean en todos los navegadores
+  try {
+    const friendly = await toBrowserFriendlyImage(opts.buffer, opts.mimeType)
+    if (friendly.converted) opts = { ...opts, buffer: friendly.buffer, mimeType: friendly.mimeType }
+  } catch (err) {
+    console.warn('⚠️ No se pudo convertir una foto HEIC a JPG:', (err as any)?.message)
+  }
   const mime = opts.mimeType || 'image/jpeg'
   const publicId = opts.publicId || null
   const sourceUrl = opts.sourceUrl || null

@@ -1,6 +1,30 @@
 import { Request, Response } from 'express'
 import prisma from '../lib/prisma'
 import { ensureMediaAssetsSchema } from '../utils/media-assets-migrate.utils'
+import { isHeic, toBrowserFriendlyImage } from '../utils/heic.utils'
+
+/** Si la foto guardada es HEIC, la convierte a JPG, la guarda así y devuelve la versión buena. */
+async function fixHeicIfNeeded(
+  where: { column: 'id' | 'publicId'; value: string },
+  row: { mimeType: string; data: Buffer }
+): Promise<{ mimeType: string; data: Buffer }> {
+  const data = Buffer.from(row.data)
+  if (!isHeic(data, row.mimeType)) return { mimeType: row.mimeType, data }
+  try {
+    const fixed = await toBrowserFriendlyImage(data, row.mimeType)
+    await prisma.$executeRawUnsafe(
+      `UPDATE media_assets SET "mimeType" = $1, bytes = $2, data = $3 WHERE "${where.column}" = $4`,
+      fixed.mimeType,
+      fixed.buffer.length,
+      fixed.buffer,
+      where.value
+    )
+    return { mimeType: fixed.mimeType, data: fixed.buffer }
+  } catch (err) {
+    console.warn('⚠️ No se pudo convertir HEIC al servir:', (err as any)?.message)
+    return { mimeType: row.mimeType, data }
+  }
+}
 
 export const getMediaById = async (req: Request, res: Response) => {
   try {
@@ -15,9 +39,10 @@ export const getMediaById = async (req: Request, res: Response) => {
 
     if (!rows[0]) return res.status(404).json({ error: 'Media no encontrada' })
 
-    res.setHeader('Content-Type', rows[0].mimeType || 'image/jpeg')
+    const media = await fixHeicIfNeeded({ column: 'id', value: id }, rows[0])
+    res.setHeader('Content-Type', media.mimeType || 'image/jpeg')
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
-    res.send(Buffer.from(rows[0].data))
+    res.send(media.data)
   } catch (error) {
     console.error('getMediaById:', error)
     res.status(500).json({ error: 'Error al servir media' })
@@ -39,9 +64,10 @@ export const getMediaByPublicId = async (req: Request, res: Response) => {
 
     if (!rows[0]) return res.status(404).json({ error: 'Media no encontrada' })
 
-    res.setHeader('Content-Type', rows[0].mimeType || 'image/jpeg')
+    const media = await fixHeicIfNeeded({ column: 'publicId', value: publicId }, rows[0])
+    res.setHeader('Content-Type', media.mimeType || 'image/jpeg')
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
-    res.send(Buffer.from(rows[0].data))
+    res.send(media.data)
   } catch (error) {
     console.error('getMediaByPublicId:', error)
     res.status(500).json({ error: 'Error al servir media' })
