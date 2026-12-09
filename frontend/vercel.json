@@ -15,7 +15,7 @@
       "destination": "/api/seo-html?path=/sexo-gratis/:path*"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
   ]
